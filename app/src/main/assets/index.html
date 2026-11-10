@@ -770,7 +770,15 @@ document.getElementById('daftarProduk').innerHTML=produkFilter.map(p=>`
 `).join('');
  let omzet=transaksi.reduce((a,t)=>a+t.total,0);
  let laba=transaksi.reduce((a,t)=>a+t.laba,0);
- document.getElementById('ringkasan').innerHTML='Jumlah transaksi: '+transaksi.length+'<br>Omzet: '+rp(omzet)+'<br>Laba kotor: '+rp(laba);
+ if(pemilik){
+ document.getElementById('ringkasan').innerHTML =
+  'Jumlah transaksi: '+transaksi.length+
+  '<br>Omzet: '+rp(omzet)+
+  '<br>Laba kotor: '+rp(laba);
+}else{
+ document.getElementById('ringkasan').innerHTML =
+  'Omzet: '+rp(omzet);
+}
 
  tampilkanKeranjang();
 
