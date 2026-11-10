@@ -797,6 +797,7 @@ if(document.getElementById('stok') &&
  return tahun+'-'+bulan+'-'+hari;
 }
  
+
 function tampilkanLaporanProduk(){
 
  let tanggal = document.getElementById(
@@ -865,20 +866,21 @@ function tampilkanLaporanProduk(){
    <div class="item">
     <b>${x.nama}</b><br>
     Terjual: ${x.jumlah} unit<br>
-    Omzet: ${rp(x.omzet)}<br>
-    Modal: ${rp(x.modal)}<br>
-    Laba: ${rp(x.omzet-x.modal)}
+    Omzet: ${rp(x.omzet)}
+    ${pemilik ? '<br>Modal: '+rp(x.modal) : ''}
+    ${pemilik ? '<br>Laba: '+rp(x.omzet-x.modal) : ''}
    </div>
   `).join('')+
   `<div class="item">
     <b>TOTAL LAPORAN</b><br>
     Total terjual: ${totalJumlah} unit<br>
-    Omzet: ${rp(totalOmzet)}<br>
-    Modal: ${rp(totalModal)}<br>
-    Laba kotor: ${rp(totalOmzet-totalModal)}
+    Omzet: ${rp(totalOmzet)}
+    ${pemilik ? '<br>Modal: '+rp(totalModal) : ''}
+    ${pemilik ? '<br>Laba kotor: '+rp(totalOmzet-totalModal) : ''}
    </div>`
  : 'Tidak ada transaksi pada tanggal ini';
 }
+
 
 
 function backup() {
