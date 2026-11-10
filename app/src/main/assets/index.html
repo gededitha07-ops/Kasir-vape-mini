@@ -89,6 +89,12 @@ Printer
 
 <div class="item">
 <b>Produk Terlaris</b>
+ <div class="item">
+ <b>Keamanan Akun</b>
+ <button onclick="gantiPinPemilik()">
+  Ganti PIN Pemilik
+ </button>
+</div>
 <div id="dashTerlaris"></div>
 </div>
 </div>
@@ -289,13 +295,17 @@ function simpanData(){
 function login(){
  let p=document.getElementById('pin').value;
 
- if(p==='1234'||p==='0000'){
-  pemilik=p==='1234';
+ let pinPemilik =
+  localStorage.getItem('pinPemilik') || '1234';
+
+ let pinKasir = '0000';
+
+ if(p===pinPemilik || p===pinKasir){
+  pemilik=p===pinPemilik;
 
   document.getElementById('login').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
 
-  // Menu khusus Pemilik
   document.getElementById('tabProduk').style.display =
    pemilik ? '' : 'none';
   document.getElementById('tabStok').style.display =
@@ -307,14 +317,49 @@ function login(){
 
   tampilkan();
 
-  // Pemilik masuk Dashboard, Kasir masuk Penjualan
   show(pemilik ? 'dashboard' : 'jual');
 
  }else {
   alert('PIN salah');
  }
 }
+function gantiPinPemilik(){
 
+ if(!pemilik){
+  return alert('Hanya Pemilik yang dapat mengganti PIN');
+ }
+
+ let pinLama = prompt('Masukkan PIN Pemilik saat ini:');
+ if(pinLama === null) return;
+
+ let pinTersimpan = localStorage.getItem('pinPemilik') || '1234';
+
+ if(pinLama !== pinTersimpan){
+  return alert('PIN lama salah');
+ }
+
+ let pinBaru = prompt('Masukkan PIN Pemilik baru (4-8 angka):');
+ if(pinBaru === null) return;
+
+ if(!/^\d{4,8}$/.test(pinBaru)){
+  return alert('PIN harus terdiri dari 4-8 angka');
+ }
+ 
+ if(pinBaru === '0000'){
+  return alert('PIN Pemilik tidak boleh sama dengan PIN Kasir');
+}
+
+ let konfirmasi = prompt('Ulangi PIN baru:');
+ if(konfirmasi === null) return;
+
+ if(pinBaru !== konfirmasi){
+  return alert('Konfirmasi PIN tidak sama');
+ }
+
+ localStorage.setItem('pinPemilik', pinBaru);
+
+ alert('PIN Pemilik berhasil diganti');
+}
 function logout(){
  pemilik = false;
 
