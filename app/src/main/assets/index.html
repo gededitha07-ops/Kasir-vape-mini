@@ -67,12 +67,12 @@ Printer
 <h2 id="dashOmzet">Rp0</h2>
 </div>
 
-<div class="item">
+<div class="item" id="boxDashLaba">
 <b>Laba Kotor Hari Ini</b>
 <h2 id="dashLaba">Rp0</h2>
 </div>
 
-<div class="item">
+<div class="item" id="boxDashTransaksi">
 <b>Jumlah Transaksi Hari Ini</b>
 <h2 id="dashTransaksi">0</h2>
 </div>
@@ -605,6 +605,11 @@ function tampilkanRiwayatStok(){
  tampilkanRiwayatStok();
 }
 function tampilkanDashboard(){
+  document.getElementById('boxDashLaba').style.display =
+  pemilik ? '' : 'none';
+
+ document.getElementById('boxDashTransaksi').style.display =
+  pemilik ? '' : 'none';
 
  let hariIni = new Date().toDateString();
 
