@@ -803,6 +803,8 @@ if(document.getElementById('stok') &&
 }
  
 
+
+
 function tampilkanLaporanProduk(){
 
  let tanggal = document.getElementById(
@@ -818,19 +820,23 @@ function tampilkanLaporanProduk(){
   return;
  }
 
- let data = {};
-
- transaksi
- .filter(t =>
+ let daftarTransaksi = transaksi.filter(t =>
   t.tanggal &&
   tanggalLokal(t.tanggal) === tanggal &&
-  !t.dibatalkan &&
-  Array.isArray(t.items)
- )
- .forEach(t => {
+  !t.dibatalkan
+ );
+
+ if(daftarTransaksi.length === 0){
+  hasil.innerHTML = 'Tidak ada transaksi pada tanggal ini';
+  return;
+ }
+
+ let data = {};
+
+ daftarTransaksi.forEach(t => {
+  if(!Array.isArray(t.items)) return;
 
   t.items.forEach(x => {
-
    let id = x.id || x.nama;
 
    if(!data[id]){
@@ -847,27 +853,45 @@ function tampilkanLaporanProduk(){
                      Number(x.jumlah || 0);
    data[id].modal += Number(x.modal || 0) *
                      Number(x.jumlah || 0);
-
   });
-
  });
 
  let daftar = Object.values(data);
 
- let totalOmzet = daftar.reduce(
-  (a,x)=>a+x.omzet,0
+ let totalOmzet = daftarTransaksi.reduce(
+  (a,t)=>a+Number(t.total || 0),0
  );
 
- let totalModal = daftar.reduce(
-  (a,x)=>a+x.modal,0
+ let totalLaba = daftarTransaksi.reduce(
+  (a,t)=>a+Number(t.laba || 0),0
  );
+
+ let totalModal = totalOmzet - totalLaba;
+
+ let metode = {
+  "Tunai":0,
+  "Transfer Bank":0,
+  "QRIS":0,
+  "E-Wallet":0
+ };
+
+ daftarTransaksi.forEach(t => {
+  let bayar = String(t.bayar || '').trim();
+
+  if(metode[bayar] !== undefined){
+   metode[bayar] += Number(t.total || 0);
+  }
+ });
 
  let totalJumlah = daftar.reduce(
   (a,x)=>a+x.jumlah,0
  );
 
- hasil.innerHTML = daftar.length
- ? daftar.map(x=>`
+ hasil.innerHTML = `
+
+  <h3>Rincian Produk Terjual</h3>
+
+  ${daftar.map(x=>`
    <div class="item">
     <b>${x.nama}</b><br>
     Terjual: ${x.jumlah} unit<br>
@@ -875,15 +899,39 @@ function tampilkanLaporanProduk(){
     ${pemilik ? '<br>Modal: '+rp(x.modal) : ''}
     ${pemilik ? '<br>Laba: '+rp(x.omzet-x.modal) : ''}
    </div>
-  `).join('')+
-  `<div class="item">
-    <b>TOTAL LAPORAN</b><br>
-    Total terjual: ${totalJumlah} unit<br>
-    Omzet: ${rp(totalOmzet)}
-    ${pemilik ? '<br>Modal: '+rp(totalModal) : ''}
-    ${pemilik ? '<br>Laba kotor: '+rp(totalOmzet-totalModal) : ''}
-   </div>`
- : 'Tidak ada transaksi pada tanggal ini';
+  `).join('')}
+
+  <div class="item">
+   <b>TOTAL LAPORAN</b><br>
+   Jumlah transaksi: ${daftarTransaksi.length}<br>
+   Total terjual: ${totalJumlah} unit<br>
+   Total omzet: ${rp(totalOmzet)}
+   ${pemilik ? '<br>Total modal: '+rp(totalModal) : ''}
+   ${pemilik ? '<br>Total laba kotor: '+rp(totalLaba) : ''}
+  </div>
+
+  <h3>Total Berdasarkan Pembayaran</h3>
+
+  <div class="item">
+   Tunai: ${rp(metode["Tunai"])}<br>
+   Transfer Bank: ${rp(metode["Transfer Bank"])}<br>
+   QRIS: ${rp(metode["QRIS"])}<br>
+   E-Wallet: ${rp(metode["E-Wallet"])}
+  </div>
+
+  <h3>Rincian Transaksi</h3>
+
+  ${daftarTransaksi.map(t=>`
+   <div class="item">
+    <b>${new Date(t.tanggal).toLocaleString('id-ID')}</b><br>
+    Pembayaran: ${t.bayar || '-'}<br>
+    Total: ${rp(t.total)}
+    ${pemilik ? '<br>Modal: '+rp(Number(t.total || 0)-Number(t.laba || 0)) : ''}
+    ${pemilik ? '<br>Laba: '+rp(t.laba) : ''}
+   </div>
+  `).join('')}
+
+ `;
 }
 
 
@@ -963,6 +1011,7 @@ function restore(){
 
 let laporanUntukDicetak = '';
 
+
 function cetakLaporanBulanan() {
     let bulan = document.getElementById("bulanLaporan").value;
 
@@ -972,7 +1021,9 @@ function cetakLaporanBulanan() {
     }
 
     let daftar = transaksi.filter(t =>
-        t.tanggal && t.tanggal.startsWith(bulan)
+        t.tanggal &&
+        t.tanggal.startsWith(bulan) &&
+        !t.dibatalkan
     );
 
     let omzet = daftar.reduce((a,t) =>
@@ -985,33 +1036,74 @@ function cetakLaporanBulanan() {
 
     let modal = omzet - laba;
 
+    let metode = {
+        "Tunai": 0,
+        "Transfer Bank": 0,
+        "QRIS": 0,
+        "E-Wallet": 0
+    };
+
+    daftar.forEach(t => {
+        let bayar = String(t.bayar || "").trim();
+
+        if (metode[bayar] !== undefined) {
+            metode[bayar] += Number(t.total || 0);
+        }
+    });
+
     laporanUntukDicetak = `
         <html>
         <head>
             <meta charset="UTF-8">
             <title>Laporan 21Vapor</title>
         </head>
+
         <body style="font-family:Arial;padding:20px">
-            <h2>Laporan Penjualan 21Vapor</h2>
-            <h3>Bulan: ${bulan}</h3>
-            <p>Jumlah transaksi: ${daftar.length}</p>
-            <p>Total omzet: ${rp(omzet)}</p>
-            <p>Total modal: ${rp(modal)}</p>
-            <p>Total laba kotor: ${rp(laba)}</p>
+
+            <h2>TWENTY ONE VAPOR</h2>
+            <h3>Laporan Penjualan Bulanan</h3>
+            <p>Bulan: ${bulan}</p>
+
             <hr>
+
             <h3>Rincian Transaksi</h3>
+
             ${daftar.map(t => `
-                <p>
-                    ${new Date(t.tanggal).toLocaleString('id-ID')}
-                    — ${rp(t.total)} — Laba ${rp(t.laba)}
-                </p>
+                <div style="margin-bottom:12px">
+                    <b>${new Date(t.tanggal).toLocaleString('id-ID')}</b><br>
+                    Pembayaran: ${t.bayar}<br>
+                    Total: ${rp(t.total)}
+                    ${pemilik ? '<br>Modal: '+rp(Number(t.total || 0)-Number(t.laba || 0)) : ''}
+                    ${pemilik ? '<br>Laba: '+rp(t.laba) : ''}
+                </div>
             `).join('')}
+
+            <hr>
+
+            <h3>TOTAL LAPORAN</h3>
+
+            <p>Jumlah transaksi: ${daftar.length}</p>
+            <p>Total Tunai: ${rp(metode["Tunai"])}</p>
+            <p>Total Transfer Bank: ${rp(metode["Transfer Bank"])}</p>
+            <p>Total QRIS: ${rp(metode["QRIS"])}</p>
+            <p>Total E-Wallet: ${rp(metode["E-Wallet"])}</p>
+
+            <hr>
+
+            <h3>Total Keseluruhan: ${rp(omzet)}</h3>
+
+            ${pemilik ? `
+                <p>Total Modal: ${rp(modal)}</p>
+                <p>Total Laba Kotor: ${rp(laba)}</p>
+            ` : ''}
+
         </body>
         </html>
     `;
 
     document.getElementById('modalLaporan').style.display = 'flex';
 }
+
  
 
 function cetakLaporanHarianProduk(){
