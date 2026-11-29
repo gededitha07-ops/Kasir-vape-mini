@@ -20,7 +20,7 @@ header{height:76px;display:flex;align-items:center;justify-content:space-between
 .app-shell{display:grid;grid-template-columns:235px minmax(0,1fr);min-height:calc(100vh - 76px)}
 aside{background:rgba(9,15,27,.96);border-right:1px solid var(--line);padding:20px 13px;position:sticky;top:76px;height:calc(100vh - 76px);overflow:auto}
 .nav-label{font-size:10px;color:#65758d;letter-spacing:2px;padding:8px 13px 12px}nav{display:flex;flex-direction:column;gap:6px}
-nav button{width:100%;text-align:left;border:1px solid transparent;background:transparent;color:#b9c5d7;padding:12px 14px;border-radius:11px;font-size:13px;font-weight:600}nav button .ico{display:inline-block;width:25px;color:var(--gold);font-size:15px}nav button.active,nav button:hover{background:linear-gradient(90deg,#f5bd3d25,#18243a);border-color:#80652b;color:#fff}nav button.logout{margin-top:16px;color:#ff8793}
+nav button{width:100%;text-align:left;border:1px solid transparent;background:transparent;color:#b9c5d7;padding:12px 14px;border-radius:11px;font-size:13px;font-weight:600}nav button .ico{display:inline-grid;place-items:center;width:25px;height:18px;color:var(--gold);font-size:15px}nav button.active,nav button:hover{background:linear-gradient(90deg,#f5bd3d25,#18243a);border-color:#80652b;color:#fff}nav button.logout{margin-top:16px;color:#ff8793}
 main{padding:26px;min-width:0;max-width:1500px;width:100%;margin:0 auto}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:22px}.page-head h2{font-size:25px;margin:0 0 6px}.page-head p{color:var(--muted);font-size:13px;margin:0}
 .panel,.card{background:linear-gradient(145deg,rgba(20,31,49,.96),rgba(12,19,32,.98));border:1px solid var(--line);border-radius:17px;padding:20px;margin:0 0 18px;box-shadow:var(--shadow)}.panel h3,.card h3{margin:0 0 16px;font-size:16px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.stat{background:linear-gradient(145deg,#17243a,#0e1727);border:1px solid #2b3b54;border-radius:16px;padding:18px;min-width:0}.stat .stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.stat .stat-icon{width:35px;height:35px;border-radius:11px;background:#f5bd3d1c;color:var(--gold);display:grid;place-items:center;font-size:18px}.stat strong{display:block;font-size:clamp(19px,2vw,27px);margin-top:12px;overflow-wrap:anywhere}.stat small{color:var(--muted)}
@@ -40,21 +40,50 @@ button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(
 </style>
 </head>
 <body>
-<header><div class="brand"><img src="app/src/main/assets/logo.png" alt="21Vapor" onerror="this.style.display='none'"><div><h1>21<span>Vapor</span></h1><small>VAPE STORE â¢ OFFLINE POS</small></div></div><div class="user-chip" id="userRole">â NOT SIGNED IN</div></header>
-<section id="login"><div class="login-card"><img src="app/src/main/assets/logo.png" alt="Twenty One Vapor" onerror="this.style.display='none'"><div class="eyebrow">Welcome to 21Vapor</div><h2>Store Management</h2><p>Masuk untuk mengelola toko</p><div class="role-choice"><label><input type="radio" name="loginRole" value="owner" checked><span>PEMILIK</span></label><label><input type="radio" name="loginRole" value="cashier"><span>KASIR</span></label></div><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Masukkan PIN" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="if(event.key==='Enter')login()"><button style="width:100%" onclick="login()">MASUK APLIKASI</button><p style="margin-top:18px;font-size:11px">21 Vape Store â¢ Offline System</p></div></section>
+<header><div class="brand"><img src="logo.png" alt="21Vapor" onerror="this.style.display='none'"><div><h1>21<span>Vapor</span></h1><small>VAPE STORE â¢ OFFLINE POS</small></div></div><div class="user-chip" id="userRole">â NOT SIGNED IN</div></header>
+<section id="login"><div class="login-card"><img src="logo.png" alt="Twenty One Vapor" onerror="this.style.display='none'"><div class="eyebrow">Welcome to 21Vapor</div><h2>Store Management</h2><p>Masuk untuk mengelola toko</p><div class="role-choice"><label><input type="radio" name="loginRole" value="owner" checked><span>PEMILIK</span></label><label><input type="radio" name="loginRole" value="cashier"><span>KASIR</span></label></div><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Masukkan PIN" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="if(event.key==='Enter')login()"><button style="width:100%" onclick="login()">MASUK APLIKASI</button><p style="margin-top:18px;font-size:11px">21 Vape Store â¢ Offline System</p></div></section>
 
 <div id="app" class="app-shell hidden">
-<aside><div class="nav-label">MAIN MENU</div><nav>
-<button id="tabDashboard" onclick="show('dashboard',this)"><span class="ico">â¦</span>Dashboard</button>
-<button onclick="show('jual',this)"><span class="ico">â£</span>Kasir / POS</button>
-<button id="tabProduk" onclick="show('produk',this)"><span class="ico">â</span>Produk</button>
-<button id="tabStok" onclick="show('stok',this)"><span class="ico">â</span>Riwayat Stok</button>
-<button onclick="show('riwayat',this)"><span class="ico">â·</span>Riwayat Transaksi</button>
-<button onclick="show('laporan',this)"><span class="ico">â¥</span>Laporan</button>
-<button id="tabPrinter" onclick="show('printer',this)"><span class="ico">â¤</span>Printer</button>
-<button onclick="show('backup',this)"><span class="ico">â¬¡</span>Backup Data</button>
-<button class="logout" onclick="logout()"><span class="ico">âª</span>Keluar</button>
-</nav></aside>
+<aside>
+  <div class="nav-label">MAIN MENU</div>
+  <nav>
+    <button id="tabDashboard" onclick="show('dashboard',this)">
+      <span class="ico">▦</span>Dashboard
+    </button>
+
+    <button onclick="show('jual',this)">
+      <span class="ico">▣</span>Kasir / POS
+    </button>
+
+    <button id="tabProduk" onclick="show('produk',this)">
+      <span class="ico">◇</span>Produk
+    </button>
+
+    <button id="tabStok" onclick="show('stok',this)">
+      <span class="ico">↕</span>Riwayat Stok
+    </button>
+
+    <button onclick="show('riwayat',this)">
+      <span class="ico">◷</span>Riwayat Transaksi
+    </button>
+
+    <button onclick="show('laporan',this)">
+      <span class="ico">▥</span>Laporan
+    </button>
+
+    <button id="tabPrinter" onclick="show('printer',this)">
+      <span class="ico">▤</span>Printer
+    </button>
+
+    <button onclick="show('backup',this)">
+      <span class="ico">⬡</span>Backup Data
+    </button>
+
+    <button class="logout" onclick="logout()">
+      <span class="ico">↪</span>Keluar
+    </button>
+  </nav>
+</aside>
 <main>
 <section id="dashboard" class="page hidden"><div class="page-head"><div><div class="eyebrow">OVERVIEW</div><h2>Dashboard Pemilik</h2><p>Ringkasan performa toko hari ini</p></div><span class="badge">OWNER ACCESS</span></div>
 <div class="stats"><div class="stat"><div class="stat-top">Omzet Hari Ini <span class="stat-icon">â</span></div><strong id="dashOmzet">Rp0</strong><small>Total penjualan</small></div><div class="stat" id="boxDashLaba"><div class="stat-top">Laba Kotor <span class="stat-icon">â</span></div><strong id="dashLaba">Rp0</strong><small>Hari ini</small></div><div class="stat" id="boxDashTransaksi"><div class="stat-top">Transaksi <span class="stat-icon">â¤</span></div><strong id="dashTransaksi">0</strong><small>Hari ini</small></div><div class="stat"><div class="stat-top">Jumlah Produk <span class="stat-icon">â</span></div><strong id="dashProduk">0</strong><small>Produk terdaftar</small></div></div>
