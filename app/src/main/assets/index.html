@@ -584,6 +584,7 @@ function catatRiwayatStok(nama,jenis,jumlah,sebelum,sesudah){
  localStorage.setItem('riwayatStok',JSON.stringify(riwayatStok));
 }
 
+ let pemilik = false;
 /* LOGIN PEMILIK DAN KASIR */
 function login(){
  let p=document.getElementById('pin').value;
