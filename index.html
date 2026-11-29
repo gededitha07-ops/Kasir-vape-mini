@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -96,7 +97,14 @@ button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(
     <div class="panel"><h3>Produk Terlaris Hari Ini</h3><div id="dashTerlaris" class="muted">Belum ada penjualan hari ini</div></div>
     <div class="panel"><h3>Perhatian Stok</h3><div id="dashStok" class="muted">Tidak ada stok menipis</div></div>
   </div>
-  <div class="panel"><h3>Keamanan Akun</h3><p class="muted">Ubah PIN akses pemilik secara berkala.</p><button class="secondary" onclick="gantiPinPemilik()">Ganti PIN Pemilik</button></div>
+  <div class="panel">
+    <h3>Keamanan Akun</h3>
+    <p class="muted">Ubah PIN akses Pemilik dan Kasir secara berkala.</p>
+    <div class="btn-row">
+      <button class="secondary" onclick="gantiPinPemilik()">Ganti PIN Pemilik</button>
+      <button class="secondary" onclick="gantiPinKasir()">Ganti PIN Kasir</button>
+    </div>
+  </div>
 </section>
 
 <section id="jual" class="page hidden">
@@ -287,10 +295,11 @@ function login(){
  }
 
  const pinPemilik=localStorage.getItem('pinPemilik')||'1234';
+ const pinKasir=localStorage.getItem('pinKasir')||'0000';
 
  if(role.value==='owner'&&p===pinPemilik){
   pemilik=true;
- }else if(role.value==='cashier'&&p==='0000'){
+ }else if(role.value==='cashier'&&p===pinKasir){
   pemilik=false;
  }else{
   alert('PIN salah. Periksa pilihan akun dan PIN Anda.');
@@ -352,6 +361,7 @@ function show(id,btn){
  }
 }
 
+/* GANTI PIN PEMILIK */
 function gantiPinPemilik(){
  if(!pemilik)return alert('Hanya Pemilik yang dapat mengganti PIN');
 
@@ -365,8 +375,12 @@ function gantiPinPemilik(){
  let baru=prompt('Masukkan PIN baru (4-8 angka):');
  if(baru===null)return;
 
- if(!/^\d{4,8}$/.test(baru)||baru==='0000'){
-  return alert('PIN harus 4-8 angka dan tidak boleh 0000');
+ if(!/^\d{4,8}$/.test(baru)){
+  return alert('PIN harus terdiri dari 4-8 angka');
+ }
+
+ if(baru===(localStorage.getItem('pinKasir')||'0000')){
+  return alert('PIN Pemilik tidak boleh sama dengan PIN Kasir');
  }
 
  let konfirmasi=prompt('Ulangi PIN baru:');
@@ -376,6 +390,39 @@ function gantiPinPemilik(){
 
  localStorage.setItem('pinPemilik',baru);
  alert('PIN Pemilik berhasil diganti');
+}
+
+/* GANTI PIN KASIR */
+function gantiPinKasir(){
+ if(!pemilik)return alert('Hanya Pemilik yang dapat mengganti PIN Kasir');
+
+ let lama=prompt('Masukkan PIN Kasir saat ini:');
+ if(lama===null)return;
+
+ if(lama!==(localStorage.getItem('pinKasir')||'0000')){
+  return alert('PIN Kasir lama salah');
+ }
+
+ let baru=prompt('Masukkan PIN Kasir baru (4-8 angka):');
+ if(baru===null)return;
+
+ if(!/^\d{4,8}$/.test(baru)){
+  return alert('PIN harus terdiri dari 4-8 angka');
+ }
+
+ if(baru===(localStorage.getItem('pinPemilik')||'1234')){
+  return alert('PIN Kasir tidak boleh sama dengan PIN Pemilik');
+ }
+
+ let konfirmasi=prompt('Ulangi PIN Kasir baru:');
+ if(konfirmasi===null)return;
+
+ if(baru!==konfirmasi){
+  return alert('Konfirmasi PIN tidak sama');
+ }
+
+ localStorage.setItem('pinKasir',baru);
+ alert('PIN Kasir berhasil diganti');
 }
 
 function batalEditProduk(){
@@ -1048,4 +1095,4 @@ function pilihCetak(pilihan){
 }
 </script>
 </body>
-</html>  
+</html>
