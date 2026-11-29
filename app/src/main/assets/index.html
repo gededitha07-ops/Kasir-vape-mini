@@ -587,6 +587,7 @@ function catatRiwayatStok(nama,jenis,jumlah,sebelum,sesudah){
  let pemilik = false;
 /* LOGIN PEMILIK DAN KASIR */
 function login(){
+ alert('Fungsi login terpanggil');
  let p=document.getElementById('pin').value;
  let role=document.querySelector('input[name="loginRole"]:checked')?.value;
  let pinPemilik=localStorage.getItem('pinPemilik')||'1234';
