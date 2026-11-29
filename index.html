@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -21,15 +22,18 @@
  --shadow:0 12px 35px rgba(0,0,0,.35)
 }
 *{box-sizing:border-box}
+html{min-height:100%;background:#070b14}
 body{
  margin:0;
  color:var(--text);
  font-family:Arial,sans-serif;
  min-height:100vh;
+ position:relative;
+ isolation:isolate;
  background:
  radial-gradient(ellipse at 15% 20%,#26344b88,transparent 35%),
- radial-gradient(ellipse at 85% 5%,#8a642733,transparent 35%),
- radial-gradient(ellipse at 70% 85%,#1b345555,transparent 40%),
+ radial-gradient(ellipse at 85% 5%,#8a642755,transparent 35%),
+ radial-gradient(ellipse at 70% 85%,#1b345577,transparent 40%),
  linear-gradient(135deg,#050810,#0b1220 55%,#070b14);
  background-attachment:fixed
 }
@@ -38,13 +42,15 @@ body:before{
  position:fixed;
  inset:0;
  pointer-events:none;
- z-index:-1;
- opacity:.25;
+ z-index:0;
+ opacity:.45;
  background:
- radial-gradient(ellipse at 20% 40%,#aab6c522,transparent 30%),
- radial-gradient(ellipse at 80% 60%,#aab6c522,transparent 35%);
- filter:blur(35px)
+ radial-gradient(ellipse at 20% 35%,#526b8b55,transparent 40%),
+ radial-gradient(ellipse at 80% 20%,#b58a3d44,transparent 40%),
+ radial-gradient(ellipse at 70% 85%,#315b8b55,transparent 45%);
+ filter:blur(25px)
 }
+body>*{position:relative;z-index:1}
 button,input,select{font:inherit}
 button{cursor:pointer;transition:.2s}
 button:hover{filter:brightness(1.12);transform:translateY(-1px)}
@@ -586,33 +592,53 @@ function catatRiwayatStok(nama,jenis,jumlah,sebelum,sesudah){
 
 /* LOGIN PEMILIK DAN KASIR */
 function login(){
- alert('Fungsi login terpanggil');
- let p=document.getElementById('pin').value;
- let role=document.querySelector('input[name="loginRole"]:checked')?.value;
- let pinPemilik=localStorage.getItem('pinPemilik')||'1234';
+ const pinInput=document.getElementById('pin');
+ const p=pinInput.value.trim();
+ const role=document.querySelector('input[name="loginRole"]:checked');
 
- if(role==='owner' && p===pinPemilik){
+ if(!role){
+  alert('Silakan pilih Pemilik atau Kasir');
+  return;
+ }
+
+ if(!p){
+  alert('Masukkan PIN terlebih dahulu');
+  pinInput.focus();
+  return;
+ }
+
+ const pinPemilik=localStorage.getItem('pinPemilik')||'1234';
+
+ if(role.value==='owner' && p===pinPemilik){
   pemilik=true;
- }else if(role==='cashier' && p==='0000'){
+ }else if(role.value==='cashier' && p==='0000'){
   pemilik=false;
  }else{
-  alert('PIN salah atau tidak sesuai dengan pilihan akun');
-  document.getElementById('pin').value='';
+  alert('PIN salah. Periksa pilihan akun dan PIN Anda.');
+  pinInput.value='';
+  pinInput.focus();
   return;
  }
 
  document.getElementById('login').classList.add('hidden');
  document.getElementById('app').classList.remove('hidden');
+
  document.getElementById('userRole').textContent=
   pemilik?'● OWNER ACCESS':'● CASHIER ACCESS';
 
  ['tabProduk','tabStok','tabDashboard','tabPrinter'].forEach(id=>{
-  document.getElementById(id).style.display=pemilik?'':'none';
+  const el=document.getElementById(id);
+  if(el)el.style.display=pemilik?'':'none';
  });
 
- document.getElementById('pin').value='';
+ pinInput.value='';
  tampilkan();
- show(pemilik?'dashboard':'jual');
+
+ if(pemilik){
+  show('dashboard');
+ }else{
+  show('jual');
+ }
 }
 
 function logout(){
@@ -630,15 +656,23 @@ function show(id,btn){
   alert('Halaman ini hanya dapat dibuka oleh Pemilik');
   return;
  }
+
+ const halaman=document.getElementById(id);
+ if(!halaman)return;
+
  document.querySelectorAll('main .page').forEach(x=>x.classList.add('hidden'));
- document.getElementById(id).classList.remove('hidden');
+ halaman.classList.remove('hidden');
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
 
- let target=btn||document.querySelector('nav button[onclick*="show(\\''+id+'\\'"]');
+ const target=btn||Array.from(document.querySelectorAll('nav button')).find(b=>{
+  return (b.getAttribute('onclick')||'').includes("show('"+id+"'");
+ });
  if(target)target.classList.add('active');
 
  tampilkan();
+
  if(id==='stok')tampilkanRiwayatStok();
+
  if(id==='laporan'){
   let d=document.getElementById('tanggalLaporanProduk');
   if(!d.value)d.value=tanggalLokal(new Date());
@@ -648,13 +682,15 @@ function show(id,btn){
 
 function gantiPinPemilik(){
  if(!pemilik)return alert('Hanya Pemilik yang dapat mengganti PIN');
+
  let lama=prompt('Masukkan PIN Pemilik saat ini:');
  if(lama===null)return;
- if(lama!==(localStorage.getItem('pinPemilik')||'1234'))return alert('PIN lama salah');
+ if(lama!==(localStorage.getItem('pinPemilik')||'1234'))
+  return alert('PIN lama salah');
 
  let baru=prompt('Masukkan PIN baru (4-8 angka):');
  if(baru===null)return;
- if(!/^\\d{4,8}$/.test(baru)||baru==='0000')
+ if(!/^\d{4,8}$/.test(baru)||baru==='0000')
   return alert('PIN harus 4-8 angka dan tidak boleh 0000');
 
  let konfirmasi=prompt('Ulangi PIN baru:');
@@ -809,18 +845,18 @@ function simpanTransaksi(){
  let garis='--------------------------------';
 
  let struk=
- '       TWENTY ONE VAPOR\\n'+
- '          21 VAPE STORE\\n'+garis+'\\n'+
- '          STRUK PEMBELIAN\\n'+garis+'\\n'+
- 'No. Transaksi : '+nomor+'\\n'+
- 'Tanggal       : '+new Date(t.tanggal).toLocaleString('id-ID')+'\\n'+
- garis+'\\n'+
- t.items.map(x=>x.nama+'\\n'+x.jumlah+' x '+rp(x.harga)+' = '+rp(x.harga*x.jumlah)).join('\\n')+
- '\\n'+garis+'\\n TOTAL       : '+rp(total)+
- '\\n Pembayaran  : '+t.bayar+
- '\\n'+garis+'\\n       TERIMA KASIH\\n     SELAMAT BERBELANJA\\n       TWENTY ONE VAPOR';
+ '       TWENTY ONE VAPOR\n'+
+ '          21 VAPE STORE\n'+garis+'\n'+
+ '          STRUK PEMBELIAN\n'+garis+'\n'+
+ 'No. Transaksi : '+nomor+'\n'+
+ 'Tanggal       : '+new Date(t.tanggal).toLocaleString('id-ID')+'\n'+
+ garis+'\n'+
+ t.items.map(x=>x.nama+'\n'+x.jumlah+' x '+rp(x.harga)+' = '+rp(x.harga*x.jumlah)).join('\n')+
+ '\n'+garis+'\n TOTAL       : '+rp(total)+
+ '\n Pembayaran  : '+t.bayar+
+ '\n'+garis+'\n       TERIMA KASIH\n     SELAMAT BERBELANJA\n       TWENTY ONE VAPOR';
 
- alert('Transaksi berhasil disimpan\\n\\n'+struk);
+ alert('Transaksi berhasil disimpan\n\n'+struk);
  setTimeout(()=>tampilkanPilihanCetak(struk),300);
 
  keranjang=[];
