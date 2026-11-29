@@ -40,8 +40,47 @@ button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(
 </style>
 </head>
 <body>
-<header><div class="brand"><img src="logo.png" alt="21Vapor" onerror="this.style.display='none'"><div><h1>21<span>Vapor</span></h1><small>VAPE STORE â¢ OFFLINE POS</small></div></div><div class="user-chip" id="userRole">â NOT SIGNED IN</div></header>
-<section id="login"><div class="login-card"><img src="logo.png" alt="Twenty One Vapor" onerror="this.style.display='none'"><div class="eyebrow">Welcome to 21Vapor</div><h2>Store Management</h2><p>Masuk untuk mengelola toko</p><div class="role-choice"><label><input type="radio" name="loginRole" value="owner" checked><span>PEMILIK</span></label><label><input type="radio" name="loginRole" value="cashier"><span>KASIR</span></label></div><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Masukkan PIN" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="if(event.key==='Enter')login()"><button style="width:100%" onclick="login()">MASUK APLIKASI</button><p style="margin-top:18px;font-size:11px">21 Vape Store â¢ Offline System</p></div></section>
+<header>
+  <div class="brand">
+    <img src="logo.png" alt="21Vapor" onerror="this.style.display='none'">
+    <div>
+      <h1>21<span>Vapor</span></h1>
+      <small>VAPE STORE • OFFLINE POS</small>
+    </div>
+  </div>
+  <div class="user-chip" id="userRole">● NOT SIGNED IN</div>
+</header>
+
+<section id="login">
+  <div class="login-card">
+    <img src="logo.png" alt="Twenty One Vapor" onerror="this.style.display='none'">
+    <div class="eyebrow">Welcome to 21Vapor</div>
+    <h2>Store Management</h2>
+    <p>Masuk untuk mengelola toko</p>
+
+    <div class="role-choice">
+      <label>
+        <input type="radio" name="loginRole" value="owner" checked>
+        <span>PEMILIK</span>
+      </label>
+      <label>
+        <input type="radio" name="loginRole" value="cashier">
+        <span>KASIR</span>
+      </label>
+    </div>
+
+    <input id="pin" type="password" inputmode="numeric"
+      pattern="[0-9]*" autocomplete="off"
+      placeholder="Masukkan PIN"
+      oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+      onkeydown="if(event.key==='Enter')login()">
+
+    <button style="width:100%" onclick="login()">MASUK APLIKASI</button>
+    <p style="margin-top:18px;font-size:11px">
+      21 Vape Store • Offline System
+    </p>
+  </div>
+</section>
 
 <div id="app" class="app-shell hidden">
 <aside>
@@ -84,28 +123,293 @@ button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(
     </button>
   </nav>
 </aside>
+
 <main>
-<section id="dashboard" class="page hidden"><div class="page-head"><div><div class="eyebrow">OVERVIEW</div><h2>Dashboard Pemilik</h2><p>Ringkasan performa toko hari ini</p></div><span class="badge">OWNER ACCESS</span></div>
-<div class="stats"><div class="stat"><div class="stat-top">Omzet Hari Ini <span class="stat-icon">â</span></div><strong id="dashOmzet">Rp0</strong><small>Total penjualan</small></div><div class="stat" id="boxDashLaba"><div class="stat-top">Laba Kotor <span class="stat-icon">â</span></div><strong id="dashLaba">Rp0</strong><small>Hari ini</small></div><div class="stat" id="boxDashTransaksi"><div class="stat-top">Transaksi <span class="stat-icon">â¤</span></div><strong id="dashTransaksi">0</strong><small>Hari ini</small></div><div class="stat"><div class="stat-top">Jumlah Produk <span class="stat-icon">â</span></div><strong id="dashProduk">0</strong><small>Produk terdaftar</small></div></div>
-<div class="grid-2"><div class="panel"><h3>Produk Terlaris Hari Ini</h3><div id="dashTerlaris" class="muted">Belum ada penjualan hari ini</div></div><div class="panel"><h3>Perhatian Stok</h3><div id="dashStok" class="muted">Tidak ada stok menipis</div></div></div><div class="panel"><h3>Keamanan Akun</h3><p class="muted">Ubah PIN akses pemilik secara berkala.</p><button class="secondary" onclick="gantiPinPemilik()">Ganti PIN Pemilik</button></div></section>
+<section id="dashboard" class="page hidden">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">OVERVIEW</div>
+      <h2>Dashboard Pemilik</h2>
+      <p>Ringkasan performa toko hari ini</p>
+    </div>
+    <span class="badge">OWNER ACCESS</span>
+  </div>
 
-<section id="jual" class="page hidden"><div class="page-head"><div><div class="eyebrow">POINT OF SALE</div><h2>Kasir / Transaksi</h2><p>Pilih produk dan proses pembayaran</p></div><span class="badge">SALES</span></div><div class="grid-2"><div class="panel"><h3>Pilih Produk</h3><input id="cariKasir" type="text" placeholder="Cari nama produk..." oninput="tampilkan()"><div id="katalogProduk" class="product-grid"></div><label>Produk</label><select id="pilihProduk"></select><div class="row"><div style="flex:1"><label>Jumlah</label><input id="jumlah" type="number" min="1" value="1"></div><div style="flex:1;align-self:end"><button style="width:100%" onclick="tambahKeranjang()">Tambah</button></div></div></div><div class="panel"><h3>Keranjang Belanja</h3><div id="keranjang" class="empty">Keranjang masih kosong</div><div class="total-box"><div class="muted">Grand Total</div><strong id="total">Rp0</strong></div><label>Metode Pembayaran</label><select id="bayar"><option>Tunai</option><option>QRIS</option><option>Transfer Bank</option><option>E-Wallet</option></select><label style="display:flex;align-items:center;font-weight:500"><input id="umur" type="checkbox"> Pembeli telah memenuhi batas usia yang berlaku</label><button class="green" style="width:100%;margin-top:12px" onclick="simpanTransaksi()">PROSES PEMBAYARAN</button></div></div></section>
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-top">Omzet Hari Ini <span class="stat-icon">↗</span></div>
+      <strong id="dashOmzet">Rp0</strong>
+      <small>Total penjualan</small>
+    </div>
+    <div class="stat" id="boxDashLaba">
+      <div class="stat-top">Laba Kotor <span class="stat-icon">◆</span></div>
+      <strong id="dashLaba">Rp0</strong>
+      <small>Hari ini</small>
+    </div>
+    <div class="stat" id="boxDashTransaksi">
+      <div class="stat-top">Transaksi <span class="stat-icon">▤</span></div>
+      <strong id="dashTransaksi">0</strong>
+      <small>Hari ini</small>
+    </div>
+    <div class="stat">
+      <div class="stat-top">Jumlah Produk <span class="stat-icon">◇</span></div>
+      <strong id="dashProduk">0</strong>
+      <small>Produk terdaftar</small>
+    </div>
+  </div>
 
-<section id="produk" class="page hidden"><div class="page-head"><div><div class="eyebrow">INVENTORY</div><h2>Manajemen Produk</h2><p>Kelola harga dan persediaan produk</p></div></div><div class="panel"><h3 id="judulFormProduk">Tambah Produk</h3><input id="nama" placeholder="Nama produk"><div class="grid-2"><div><label>Harga Modal (Rp)</label><input id="modal" type="number" min="0" placeholder="0"></div><div><label>Harga Jual (Rp)</label><input id="harga" type="number" min="1" placeholder="0"></div></div><label>Stok Awal</label><input id="stokProduk" type="number" min="0" step="1" placeholder="0">
-<label>Foto Produk</label><div class="preview-foto" id="wadahPreviewFoto"><span>Belum ada foto</span></div>
-<input type="file" id="fotoProduk" accept="image/*" style="display:none" onchange="prosesFotoProduk(this)">
-<div class="btn-row" style="margin-bottom:12px"><button type="button" class="blue" onclick="pilihFotoProduk()">Pilih Foto</button><button type="button" class="red" onclick="hapusFotoProduk()">Hapus Foto</button></div>
-<div class="btn-row"><button onclick="simpanProduk()">Simpan Produk</button><button class="secondary" onclick="batalEditProduk()">Batal</button></div></div><div class="panel"><div class="row wrap"><h3>Daftar Produk</h3><span class="badge" id="jumlahProdukLabel">0 produk</span></div><input id="cariProduk" placeholder="Cari produk..." oninput="tampilkan()"><div id="daftarProduk"></div></div></section>
+  <div class="grid-2">
+    <div class="panel">
+      <h3>Produk Terlaris Hari Ini</h3>
+      <div id="dashTerlaris" class="muted">Belum ada penjualan hari ini</div>
+    </div>
+    <div class="panel">
+      <h3>Perhatian Stok</h3>
+      <div id="dashStok" class="muted">Tidak ada stok menipis</div>
+    </div>
+  </div>
 
-<section id="stok" class="page hidden"><div class="page-head"><div><div class="eyebrow">INVENTORY LOG</div><h2>Riwayat Stok</h2><p>Pantau pergerakan persediaan</p></div></div><div class="panel"><label>Filter Tanggal</label><input id="tanggalFilterStok" type="date" onchange="tampilkanRiwayatStok()"><button class="secondary" onclick="resetFilterStok()">Tampilkan Semua Tanggal</button><div class="stats" style="margin-top:16px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><small>Stok Masuk</small><strong id="totalStokMasuk">0</strong></div><div class="stat"><small>Stok Keluar</small><strong id="totalStokKeluar">0</strong></div><div class="stat"><small>Penyesuaian</small><strong id="totalPenyesuaian">0</strong></div></div><h3>Rincian Pergerakan</h3><input id="cariRiwayatStok" placeholder="Cari nama produk..." oninput="tampilkanRiwayatStok()"><div id="daftarRiwayatStok"></div></div></section>
-<section id="riwayat" class="page hidden"><div class="page-head"><div><div class="eyebrow">TRANSACTION LOG</div><h2>Riwayat Transaksi</h2><p>Daftar transaksi penjualan</p></div></div><div class="panel"><div id="daftarTransaksi"></div></div></section>
-<section id="laporan" class="page hidden"><div class="page-head"><div><div class="eyebrow">ANALYTICS</div><h2>Laporan Penjualan</h2><p>Ringkasan penjualan dan metode pembayaran</p></div></div><div class="panel"><h3>Ringkasan Bulanan</h3><label>Pilih Bulan</label><input type="month" id="bulanLaporan"><p id="ringkasan" class="muted">Pilih bulan untuk melihat ringkasan seluruh transaksi.</p><button onclick="cetakLaporanBulanan()">Cetak Laporan Bulanan</button></div><div class="panel"><h3>Laporan Harian Produk</h3><label>Pilih Tanggal</label><input type="date" id="tanggalLaporanProduk" onchange="tampilkanLaporanProduk()"><div id="hasilLaporanProduk"></div><button onclick="cetakLaporanHarianProduk()">Cetak Laporan Harian Produk</button></div></section>
-<section id="printer" class="page hidden"><div class="page-head"><div><div class="eyebrow">DEVICE SETTINGS</div><h2>Pengaturan Printer</h2><p>Kelola printer thermal Bluetooth</p></div></div><div class="panel"><label>Printer yang sudah dipasangkan</label><select id="printerList"><option value="">Pilih printer</option></select><div class="btn-row"><button onclick="refreshPrinter()">Cari Printer</button><button class="secondary" onclick="hubungkanPrinter()">Hubungkan</button><button class="red" onclick="putuskanPrinter()">Putuskan</button></div><hr><label>Ukuran Kertas</label><select id="ukuranKertas"><option value="58">58 mm</option><option value="80">80 mm</option></select><p id="statusPrinter">Printer belum dipilih</p></div></section>
-<section id="backup" class="page hidden"><div class="page-head"><div><div class="eyebrow">DATA SECURITY</div><h2>Backup & Restore</h2><p>Amankan data produk dan transaksi toko</p></div></div><div class="panel"><h3>Backup Data</h3><p class="muted">Simpan salinan data secara berkala di tempat yang aman.</p><button onclick="backup()">Unduh Backup JSON</button><hr><h3>Pulihkan Data</h3><input type="file" id="fileBackup" accept=".json"><button class="secondary" onclick="restore()">Pulihkan Backup</button></div></section>
-</main></div>
+  <div class="panel">
+    <h3>Keamanan Akun</h3>
+    <p class="muted">Ubah PIN akses pemilik secara berkala.</p>
+    <button class="secondary" onclick="gantiPinPemilik()">Ganti PIN Pemilik</button>
+  </div>
+</section>
 
-<div id="modalLaporan" class="modal"><div class="modal-box"><h3>PILIH CARA CETAK LAPORAN</h3><button style="width:100%;margin:5px 0" onclick="pilihCetakLaporan('bluetooth')">Printer Bluetooth</button><button style="width:100%;margin:5px 0" onclick="pilihCetakLaporan('pdf')">Simpan PDF</button><button class="secondary" style="width:100%;margin:5px 0" onclick="tutupModalLaporan()">Tutup</button></div></div>
-<div id="modalCetak" class="modal"><div class="modal-box"><h3>PILIH CARA CETAK STRUK</h3><button style="width:100%;margin:5px 0" onclick="pilihCetak('bluetooth')">Printer Bluetooth</button><button style="width:100%;margin:5px 0" onclick="pilihCetak('pdf')">Simpan PDF</button><button style="width:100%;margin:5px 0" onclick="pilihCetak('whatsapp')">Bagikan WhatsApp</button><button class="secondary" style="width:100%;margin:5px 0" onclick="tutupModalCetak()">Tutup</button></div></div>
+<section id="jual" class="page hidden">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">POINT OF SALE</div>
+      <h2>Kasir / Transaksi</h2>
+      <p>Pilih produk dan proses pembayaran</p>
+    </div>
+    <span class="badge">SALES</span>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h3>Pilih Produk</h3>
+      <input id="cariKasir" type="text" placeholder="Cari nama produk..." oninput="tampilkan()">
+      <div id="katalogProduk" class="product-grid"></div>
+      <label>Produk</label>
+      <select id="pilihProduk"></select>
+      <div class="row">
+        <div style="flex:1">
+          <label>Jumlah</label>
+          <input id="jumlah" type="number" min="1" value="1">
+        </div>
+        <div style="flex:1;align-self:end">
+          <button style="width:100%" onclick="tambahKeranjang()">Tambah</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Keranjang Belanja</h3>
+      <div id="keranjang" class="empty">Keranjang masih kosong</div>
+      <div class="total-box">
+        <div class="muted">Grand Total</div>
+        <strong id="total">Rp0</strong>
+      </div>
+      <label>Metode Pembayaran</label>
+      <select id="bayar">
+        <option>Tunai</option>
+        <option>QRIS</option>
+        <option>Transfer Bank</option>
+        <option>E-Wallet</option>
+      </select>
+      <label style="display:flex;align-items:center;font-weight:500">
+        <input id="umur" type="checkbox"> Pembeli telah memenuhi batas usia yang berlaku
+      </label>
+      <button class="green" style="width:100%;margin-top:12px" onclick="simpanTransaksi()">PROSES PEMBAYARAN</button>
+    </div>
+  </div>
+</section>
+
+<section id="produk" class="page hidden">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">INVENTORY</div>
+      <h2>Manajemen Produk</h2>
+      <p>Kelola harga dan persediaan produk</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 id="judulFormProduk">Tambah Produk</h3>
+    <input id="nama" placeholder="Nama produk">
+    <div class="grid-2">
+      <div>
+        <label>Harga Modal (Rp)</label>
+        <input id="modal" type="number" min="0" placeholder="0">
+      </div>
+      <div>
+        <label>Harga Jual (Rp)</label>
+        <input id="harga" type="number" min="1" placeholder="0">
+      </div>
+    </div>
+    <label>Stok Awal</label>
+    <input id="stokProduk" type="number" min="0" step="1" placeholder="0">
+
+    <label>Foto Produk</label>
+    <div class="preview-foto" id="wadahPreviewFoto"><span>Belum ada foto</span></div>
+    <input type="file" id="fotoProduk" accept="image/*" style="display:none" onchange="prosesFotoProduk(this)">
+
+    <div class="btn-row" style="margin-bottom:12px">
+      <button type="button" class="blue" onclick="pilihFotoProduk()">Pilih Foto</button>
+      <button type="button" class="red" onclick="hapusFotoProduk()">Hapus Foto</button>
+    </div>
+    <div class="btn-row">
+      <button onclick="simpanProduk()">Simpan Produk</button>
+      <button class="secondary" onclick="batalEditProduk()">Batal</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row wrap">
+      <h3>Daftar Produk</h3>
+      <span class="badge" id="jumlahProdukLabel">0 produk</span>
+    </div>
+    <input id="cariProduk" placeholder="Cari produk..." oninput="tampilkan()">
+    <div id="daftarProduk"></div>
+  </div>
+</section>
+
+<section id="stok" class="page hidden">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">INVENTORY LOG</div>
+      <h2>Riwayat Stok</h2>
+      <p>Pantau pergerakan persediaan</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <label>Filter Tanggal</label>
+    <input id="tanggalFilterStok" type="date" onchange="tampilkanRiwayatStok()">
+    <button class="secondary" onclick="resetFilterStok()">Tampilkan Semua Tanggal</button>
+
+    <div class="stats" style="margin-top:16px;grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="stat"><small>Stok Masuk</small><strong id="totalStokMasuk">0</strong></div>
+      <div class="stat"><small>Stok Keluar</small><strong id="totalStokKeluar">0</strong></div>
+      <div class="stat"><small>Penyesuaian</small><strong id="totalPenyesuaian">0</strong></div>
+    </div>
+
+    <h3>Rincian Pergerakan</h3>
+    <input id="cariRiwayatStok" placeholder="Cari nama produk..." oninput="tampilkanRiwayatStok()">
+    <div id="daftarRiwayatStok"></div>
+  </div>
+</section>
+
+<section id="riwayat" class="page hidden">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">TRANSACTION LOG</div>
+      <h2>Riwayat Transaksi</h2>
+      <p>Daftar transaksi penjualan</p>
+    </div>
+  </div>
+  <div class="panel">
+    <div id="daftarTransaksi"></div>
+  </div>
+</section>
+
+<section id="laporan" class="page hidden">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">ANALYTICS</div>
+      <h2>Laporan Penjualan</h2>
+      <p>Ringkasan penjualan dan metode pembayaran</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Ringkasan Bulanan</h3>
+    <label>Pilih Bulan</label>
+    <input type="month" id="bulanLaporan">
+    <p id="ringkasan" class="muted">Pilih bulan untuk melihat ringkasan seluruh transaksi.</p>
+    <button onclick="cetakLaporanBulanan()">Cetak Laporan Bulanan</button>
+  </div>
+
+  <div class="panel">
+    <h3>Laporan Harian Produk</h3>
+    <label>Pilih Tanggal</label>
+    <input type="date" id="tanggalLaporanProduk" onchange="tampilkanLaporanProduk()">
+    <div id="hasilLaporanProduk"></div>
+    <button onclick="cetakLaporanHarianProduk()">Cetak Laporan Harian Produk</button>
+  </div>
+</section>
+
+<section id="printer" class="page hidden">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">DEVICE SETTINGS</div>
+      <h2>Pengaturan Printer</h2>
+      <p>Kelola printer thermal Bluetooth</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <label>Printer yang sudah dipasangkan</label>
+    <select id="printerList">
+      <option value="">Pilih printer</option>
+    </select>
+    <div class="btn-row">
+      <button onclick="refreshPrinter()">Cari Printer</button>
+      <button class="secondary" onclick="hubungkanPrinter()">Hubungkan</button>
+      <button class="red" onclick="putuskanPrinter()">Putuskan</button>
+    </div>
+    <hr>
+    <label>Ukuran Kertas</label>
+    <select id="ukuranKertas">
+      <option value="58">58 mm</option>
+      <option value="80">80 mm</option>
+    </select>
+    <p id="statusPrinter">Printer belum dipilih</p>
+  </div>
+</section>
+
+<section id="backup" class="page hidden">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">DATA SECURITY</div>
+      <h2>Backup & Restore</h2>
+      <p>Amankan data produk dan transaksi toko</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Backup Data</h3>
+    <p class="muted">Simpan salinan data secara berkala di tempat yang aman.</p>
+    <button onclick="backup()">Unduh Backup JSON</button>
+    <hr>
+    <h3>Pulihkan Data</h3>
+    <input type="file" id="fileBackup" accept=".json">
+    <button class="secondary" onclick="restore()">Pulihkan Backup</button>
+  </div>
+</section>
+</main>
+</div>
+
+<div id="modalLaporan" class="modal">
+  <div class="modal-box">
+    <h3>PILIH CARA CETAK LAPORAN</h3>
+    <button style="width:100%;margin:5px 0" onclick="pilihCetakLaporan('bluetooth')">Printer Bluetooth</button>
+    <button style="width:100%;margin:5px 0" onclick="pilihCetakLaporan('pdf')">Simpan PDF</button>
+    <button class="secondary" style="width:100%;margin:5px 0" onclick="tutupModalLaporan()">Tutup</button>
+  </div>
+</div>
+
+<div id="modalCetak" class="modal">
+  <div class="modal-box">
+    <h3>PILIH CARA CETAK STRUK</h3>
+    <button style="width:100%;margin:5px 0" onclick="pilihCetak('bluetooth')">Printer Bluetooth</button>
+    <button style="width:100%;margin:5px 0" onclick="pilihCetak('pdf')">Simpan PDF</button>
+    <button style="width:100%;margin:5px 0" onclick="pilihCetak('whatsapp')">Bagikan WhatsApp</button>
+    <button class="secondary" style="width:100%;margin:5px 0" onclick="tutupModalCetak()">Tutup</button>
+  </div>
+</div>
+
 
 <script>
 let produk=JSON.parse(localStorage.getItem('produk')||'[]');
