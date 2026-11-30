@@ -313,10 +313,16 @@ function login(){
 
  document.getElementById('userRole').textContent=pemilik?'● OWNER ACCESS':'● CASHIER ACCESS';
 
- ['tabProduk','tabStok','tabDashboard','tabPrinter'].forEach(id=>{
+ 
+['tabProduk','tabStok','tabDashboard'].forEach(id=>{
   const el=document.getElementById(id);
   if(el)el.style.display=pemilik?'':'none';
- });
+});
+
+// Printer selalu tampil untuk Pemilik dan Kasir
+const menuPrinter=document.getElementById('tabPrinter');
+if(menuPrinter)menuPrinter.style.display='';
+
 
  pinInput.value='';
  tampilkan();
