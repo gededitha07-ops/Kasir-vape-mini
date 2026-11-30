@@ -334,7 +334,7 @@ function logout(){
 }
 
 function show(id,btn){
- if(['produk','dashboard','stok','printer'].includes(id)&&!pemilik){
+ if(['produk','dashboard','stok'].includes(id)&&!pemilik){
   alert('Halaman ini hanya dapat dibuka oleh Pemilik');
   return;
  }
