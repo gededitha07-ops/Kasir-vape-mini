@@ -334,10 +334,10 @@ function logout(){
 }
 
 function show(id,btn){
- if(['produk','dashboard','stok','printer'].includes(id)&&!pemilik){
+ if(['produk','dashboard','stok'].includes(id)&&!pemilik){
   alert('Halaman ini hanya dapat dibuka oleh Pemilik');
   return;
- }
+}
 
  const halaman=document.getElementById(id);
  if(!halaman)return;
