@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -80,6 +79,7 @@ button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(
     <button onclick="show('laporan',this)"><span class="ico">▥</span>Laporan</button>
     <button id="tabPrinter" onclick="show('printer',this)"><span class="ico">▤</span>Printer</button>
     <button onclick="show('backup',this)"><span class="ico">⬡</span>Backup Data</button>
+    <button id="tabPengaturan" onclick="show('pengaturan',this)"><span class="ico">⚙</span>Pengaturan Toko</button>
     <button class="logout" onclick="logout()"><span class="ico">↪</span>Keluar</button>
   </nav>
 </aside>
@@ -120,10 +120,8 @@ button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(
     <div class="panel">
       <h3>Keranjang Belanja</h3><div id="keranjang" class="empty">Keranjang masih kosong</div>
       <div class="total-box"><div class="muted">Grand Total</div><strong id="total">Rp0</strong></div>
-      <label>Metode Pembayaran</label>
-      <select id="bayar"><option>Tunai</option><option>QRIS</option><option>Transfer Bank</option><option>E-Wallet</option></select>
       <label style="display:flex;align-items:center;font-weight:500"><input id="umur" type="checkbox"> Pembeli telah memenuhi batas usia yang berlaku</label>
-      <button class="green" style="width:100%;margin-top:12px" onclick="simpanTransaksi()">PROSES PEMBAYARAN</button>
+      <button class="green" style="width:100%;margin-top:12px" onclick="bukaModalPembayaran()">PROSES PEMBAYARAN</button>
     </div>
   </div>
 </section>
@@ -173,7 +171,12 @@ button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(
   <div class="panel">
     <label>Printer yang sudah dipasangkan</label><select id="printerList"><option value="">Pilih printer</option></select>
     <div class="btn-row"><button onclick="refreshPrinter()">Cari Printer</button><button class="secondary" onclick="hubungkanPrinter()">Hubungkan</button><button class="red" onclick="putuskanPrinter()">Putuskan</button></div>
-    <hr><label>Ukuran Kertas</label><select id="ukuranKertas"><option value="58">58 mm</option><option value="80">80 mm</option></select><p id="statusPrinter">Printer belum dipilih</p>
+    <hr><label>Ukuran Kertas</label>
+    <select id="ukuranKertas" onchange="simpanUkuranKertas()">
+      <option value="58">58 mm</option>
+      <option value="80">80 mm</option>
+    </select>
+    <p id="statusPrinter">Printer belum dipilih</p>
   </div>
 </section>
 
@@ -181,924 +184,1890 @@ button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(
   <div class="page-head"><div><div class="eyebrow">DATA SECURITY</div><h2>Backup & Restore</h2><p>Amankan data produk dan transaksi toko</p></div></div>
   <div class="panel"><h3>Backup Data</h3><p class="muted">Simpan salinan data secara berkala di tempat yang aman.</p><button onclick="backup()">Unduh Backup JSON</button><hr><h3>Pulihkan Data</h3><input type="file" id="fileBackup" accept=".json"><button class="secondary" onclick="restore()">Pulihkan Backup</button></div>
 </section>
+
+<section id="pengaturan" class="page hidden">
+  <div class="page-head"><div><div class="eyebrow">STORE PROFILE</div><h2>Pengaturan Toko</h2><p>Informasi toko yang akan dicetak pada struk</p></div><span class="badge">OWNER ACCESS</span></div>
+  <div class="panel">
+    <h3>Informasi Toko</h3>
+    <label>Nama Toko</label><input id="namaToko" type="text" maxlength="60" placeholder="TWENTY ONE VAPOR">
+    <label>Alamat Toko</label><input id="alamatToko" type="text" maxlength="180" placeholder="Masukkan alamat toko">
+    <label>Nomor Telepon</label><input id="teleponToko" type="tel" maxlength="30" placeholder="Masukkan nomor telepon">
+    <label>Nomor WhatsApp</label><input id="whatsappToko" type="tel" maxlength="30" placeholder="Masukkan nomor WhatsApp">
+    <div class="btn-row"><button onclick="simpanPengaturanToko()">Simpan Pengaturan</button><button class="secondary" onclick="muatPengaturanToko()">Muat Ulang</button></div>
+  </div>
+</section>
 </main>
 </div>
+<!-- MODAL TAMBAH / EDIT PRODUK -->
+<div class="modal" id="modalProduk">
+  <div class="modal-box">
+    <h3>Informasi Produk</h3>
+    <p class="muted">Form produk dikelola melalui halaman Produk.</p>
+    <button class="secondary" style="width:100%" onclick="tutupModalProduk()">Tutup</button>
+  </div>
+</div>
 
-<div id="modalLaporan" class="modal"><div class="modal-box"><h3>PILIH CARA CETAK LAPORAN</h3><button style="width:100%;margin:5px 0" onclick="pilihCetakLaporan('bluetooth')">Printer Bluetooth</button><button style="width:100%;margin:5px 0" onclick="pilihCetakLaporan('pdf')">Simpan PDF</button><button class="secondary" style="width:100%;margin:5px 0" onclick="tutupModalLaporan()">Tutup</button></div></div>
-<div id="modalCetak" class="modal"><div class="modal-box"><h3>PILIH CARA CETAK STRUK</h3><button style="width:100%;margin:5px 0" onclick="pilihCetak('bluetooth')">Printer Bluetooth</button><button style="width:100%;margin:5px 0" onclick="pilihCetak('pdf')">Simpan PDF</button><button style="width:100%;margin:5px 0" onclick="pilihCetak('whatsapp')">Bagikan WhatsApp</button><button class="secondary" style="width:100%;margin:5px 0" onclick="tutupModalCetak()">Tutup</button></div></div>
+<!-- MODAL PEMBAYARAN -->
+<div class="modal" id="modalPembayaran">
+  <div class="modal-box">
+    <h3>Pilih Metode Pembayaran</h3>
+    <p class="muted" style="text-align:center">Pilih metode pembayaran pelanggan.</p>
+    <label>Metode Pembayaran</label>
+    <select id="bayar">
+      <option value="Cash">Cash</option>
+      <option value="Bank Payout">Bank Payout</option>
+      <option value="QRIS">QRIS</option>
+    </select>
+    <div class="btn-row">
+      <button class="secondary" onclick="tutupModalPembayaran()">Batal</button>
+      <button class="green" onclick="simpanTransaksi()">Konfirmasi Pembayaran</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CETAK STRUK -->
+<div class="modal" id="modalCetak">
+  <div class="modal-box">
+    <h3>Transaksi Berhasil</h3>
+    <p class="muted" style="text-align:center">Pilih tindakan untuk struk transaksi.</p>
+    <div class="btn-row" style="flex-direction:column">
+      <button onclick="pilihCetak('bluetooth')">Cetak Bluetooth</button>
+      <button class="secondary" onclick="pilihCetak('pdf')">Simpan / Cetak PDF</button>
+      <button class="green" onclick="pilihCetak('whatsapp')">Bagikan WhatsApp</button>
+      <button class="red" onclick="tutupModalCetak()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LAPORAN -->
+<div class="modal" id="modalLaporan">
+  <div class="modal-box" style="max-width:650px;max-height:90vh;overflow:auto">
+    <div id="isiModalLaporan"></div>
+  </div>
+</div>
 
 <script>
-let produk=JSON.parse(localStorage.getItem('produk')||'[]');
-let transaksi=JSON.parse(localStorage.getItem('transaksi')||'[]');
-let riwayatStok=JSON.parse(localStorage.getItem('riwayatStok')||'[]');
-let keranjang=[],pemilik=false,idProdukEdit=null,laporanUntukDicetak='',strukUntukDicetak='',fotoProdukSementara='';
+/* =====================================
+   DATA APLIKASI
+===================================== */
 
-const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+let produk = JSON.parse(localStorage.getItem('produk') || '[]');
+let transaksi = JSON.parse(localStorage.getItem('transaksi') || '[]');
+let riwayatStok = JSON.parse(localStorage.getItem('riwayatStok') || '[]');
+let pengaturanToko = JSON.parse(localStorage.getItem('pengaturanToko') || '{}');
+
+let keranjang = [];
+let pemilik = false;
+let idProdukEdit = null;
+let laporanUntukDicetak = '';
+let strukUntukDicetak = '';
+let fotoProdukSementara = '';
+
+const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 
 function simpanData(){
- localStorage.setItem('produk',JSON.stringify(produk));
- localStorage.setItem('transaksi',JSON.stringify(transaksi));
- localStorage.setItem('riwayatStok',JSON.stringify(riwayatStok));
+    localStorage.setItem('produk', JSON.stringify(produk));
+    localStorage.setItem('transaksi', JSON.stringify(transaksi));
+    localStorage.setItem('riwayatStok', JSON.stringify(riwayatStok));
+    localStorage.setItem('pengaturanToko', JSON.stringify(pengaturanToko));
 }
 
-function catatRiwayatStok(nama,jenis,jumlah,sebelum,sesudah){
- riwayatStok.push({tanggal:new Date().toISOString(),nama,jenis,jumlah,sebelum,sesudah,petugas:pemilik?'Pemilik':'Kasir'});
- localStorage.setItem('riwayatStok',JSON.stringify(riwayatStok));
+function tanggalLokal(){
+    const d = new Date();
+    const tahun = d.getFullYear();
+    const bulan = String(d.getMonth()+1).padStart(2,'0');
+    const hari = String(d.getDate()).padStart(2,'0');
+    return `${tahun}-${bulan}-${hari}`;
 }
 
-/* FOTO PRODUK */
-function pilihFotoProduk(){
- document.getElementById('fotoProduk').click();
+function aman(teks){
+    return String(teks ?? '').replace(/[&<>"']/g, karakter => ({
+        '&':'&amp;',
+        '<':'&lt;',
+        '>':'&gt;',
+        '"':'&quot;',
+        "'":'&#039;'
+    })[karakter]);
 }
 
-function tampilkanPreviewFoto(foto){
- const wadah=document.getElementById('wadahPreviewFoto');
- wadah.innerHTML=foto?`<img src="${foto}" alt="Preview Foto Produk">`:'<span>Belum ada foto</span>';
+function buatId(){
+    return Date.now() + Math.floor(Math.random()*1000);
 }
 
-function hapusFotoProduk(){
- fotoProdukSementara='';
- document.getElementById('fotoProduk').value='';
- tampilkanPreviewFoto('');
-}
+/* =====================================
+   LOGIN DAN HAK AKSES
+===================================== */
 
-function prosesFotoProduk(input){
- const file=input.files&&input.files[0];
- if(!file)return;
-
- if(!file.type.startsWith('image/')){
-  alert('Pilih file gambar yang valid');
-  input.value='';
-  return;
- }
-
- const reader=new FileReader();
-
- reader.onload=function(e){
-  const gambar=new Image();
-
-  gambar.onload=function(){
-   const batas=800;
-   let lebar=gambar.width,tinggi=gambar.height;
-
-   if(lebar>tinggi&&lebar>batas){
-    tinggi=Math.round(tinggi*batas/lebar);
-    lebar=batas;
-   }else if(tinggi>lebar&&tinggi>batas){
-    lebar=Math.round(lebar*batas/tinggi);
-    tinggi=batas;
-   }else if(lebar>batas){
-    tinggi=Math.round(tinggi*batas/lebar);
-    lebar=batas;
-   }
-
-   const canvas=document.createElement('canvas');
-   canvas.width=lebar;
-   canvas.height=tinggi;
-   canvas.getContext('2d').drawImage(gambar,0,0,lebar,tinggi);
-
-   fotoProdukSementara=canvas.toDataURL('image/jpeg',.72);
-   tampilkanPreviewFoto(fotoProdukSementara);
-  };
-
-  gambar.onerror=()=>{
-   alert('Foto tidak dapat dibaca');
-   input.value='';
-  };
-
-  gambar.src=e.target.result;
- };
-
- reader.onerror=()=>{
-  alert('Gagal membaca foto');
-  input.value='';
- };
-
- reader.readAsDataURL(file);
-}
-
-/* LOGIN */
 function login(){
- const pinInput=document.getElementById('pin');
- const p=pinInput.value.trim();
- const role=document.querySelector('input[name="loginRole"]:checked');
+    const pin = document.getElementById('pin').value.trim();
+    const role = document.querySelector('input[name="loginRole"]:checked')?.value;
 
- if(!role){
-  alert('Silakan pilih Pemilik atau Kasir');
-  return;
- }
+    if(!pin){
+        alert('Masukkan PIN terlebih dahulu');
+        return;
+    }
 
- if(!p){
-  alert('Masukkan PIN terlebih dahulu');
-  pinInput.focus();
-  return;
- }
+    const pinOwner = localStorage.getItem('jewelryOwnerPin') || '1234';
+    const pinKasir = localStorage.getItem('jewelryCashierPin') || '0000';
 
- const pinPemilik=localStorage.getItem('pinPemilik')||'1234';
- const pinKasir=localStorage.getItem('pinKasir')||'0000';
+    if(role === 'owner' && pin === pinOwner){
+        pemilik = true;
+    }else if(role === 'cashier' && pin === pinKasir){
+        pemilik = false;
+    }else{
+        alert('PIN tidak sesuai');
+        return;
+    }
 
- if(role.value==='owner'&&p===pinPemilik){
-  pemilik=true;
- }else if(role.value==='cashier'&&p===pinKasir){
-  pemilik=false;
- }else{
-  alert('PIN salah. Periksa pilihan akun dan PIN Anda.');
-  pinInput.value='';
-  pinInput.focus();
-  return;
- }
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
 
- document.getElementById('login').classList.add('hidden');
- document.getElementById('app').classList.remove('hidden');
+    document.getElementById('userRole').textContent =
+        pemilik ? '● PEMILIK' : '● KASIR';
 
- document.getElementById('userRole').textContent=pemilik?'● OWNER ACCESS':'● CASHIER ACCESS';
+    [
+        'tabProduk',
+        'tabStok',
+        'tabDashboard',
+        'tabPengaturan'
+    ].forEach(id=>{
+        const el = document.getElementById(id);
+        if(el) el.style.display = pemilik ? '' : 'none';
+    });
 
- 
-['tabProduk','tabStok','tabDashboard'].forEach(id=>{
-  const el=document.getElementById(id);
-  if(el)el.style.display=pemilik?'':'none';
-});
+    const menuPrinter = document.getElementById('tabPrinter');
+    if(menuPrinter) menuPrinter.style.display = '';
 
-// Printer selalu tampil untuk Pemilik dan Kasir
-const menuPrinter=document.getElementById('tabPrinter');
-if(menuPrinter)menuPrinter.style.display='';
+    const halamanAwal = pemilik ? 'dashboard' : 'jual';
+    show(halamanAwal);
 
-
- pinInput.value='';
- tampilkan();
- show(pemilik?'dashboard':'jual');
+    tampilkan();
+    muatPengaturanToko();
+    muatUkuranKertas();
 }
 
 function logout(){
- pemilik=false;
- keranjang=[];
- document.getElementById('app').classList.add('hidden');
- document.getElementById('login').classList.remove('hidden');
- document.getElementById('pin').value='';
- document.querySelector('input[name="loginRole"][value="owner"]').checked=true;
- document.getElementById('userRole').textContent='● NOT SIGNED IN';
+    if(!confirm('Yakin ingin keluar dari aplikasi?')) return;
+
+    pemilik = false;
+    keranjang = [];
+
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('login').classList.remove('hidden');
+    document.getElementById('pin').value = '';
+
+    document.getElementById('userRole').textContent = '● NOT SIGNED IN';
+
+    tutupModalPembayaran();
+    tutupModalCetak();
 }
 
-function show(id,btn){
- if(['produk','dashboard','stok'].includes(id)&&!pemilik){
-  alert('Halaman ini hanya dapat dibuka oleh Pemilik');
-  return;
+function show(halaman, tombol){
+    const halamanOwner = [
+        'dashboard',
+        'produk',
+        'stok',
+        'pengaturan'
+    ];
+
+    if(!pemilik && halamanOwner.includes(halaman)){
+        alert('Menu ini hanya dapat diakses Pemilik');
+        return;
+    }
+
+    document.querySelectorAll('.page').forEach(el=>{
+        el.classList.add('hidden');
+    });
+
+    const target = document.getElementById(halaman);
+    if(target) target.classList.remove('hidden');
+
+    document.querySelectorAll('nav button').forEach(el=>{
+        el.classList.remove('active');
+    });
+
+    if(tombol){
+        tombol.classList.add('active');
+    }else{
+        const daftar = document.querySelectorAll('nav button');
+        daftar.forEach(el=>{
+            if(el.getAttribute('onclick')?.includes(`'${halaman}'`)){
+                el.classList.add('active');
+            }
+        });
+    }
+
+    if(halaman === 'dashboard') tampilkanDashboard();
+    if(halaman === 'stok') tampilkanRiwayatStok();
+    if(halaman === 'riwayat') tampilkanRiwayatTransaksi();
+    if(halaman === 'laporan') tampilkanLaporanProduk();
+    if(halaman === 'pengaturan') muatPengaturanToko();
 }
 
- const halaman=document.getElementById(id);
- if(!halaman)return;
+/* =====================================
+   PENGATURAN TOKO
+===================================== */
 
- document.querySelectorAll('main .page').forEach(x=>x.classList.add('hidden'));
- halaman.classList.remove('hidden');
+function muatPengaturanToko(){
+    pengaturanToko = pengaturanToko || {};
 
- document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    const nama = document.getElementById('namaToko');
+    const alamat = document.getElementById('alamatToko');
+    const telepon = document.getElementById('teleponToko');
+    const wa = document.getElementById('whatsappToko');
 
- const target=btn||Array.from(document.querySelectorAll('nav button')).find(b=>(b.getAttribute('onclick')||'').includes("show('"+id+"'"));
- if(target)target.classList.add('active');
-
- tampilkan();
-
- if(id==='stok')tampilkanRiwayatStok();
-
- if(id==='laporan'){
-  let d=document.getElementById('tanggalLaporanProduk');
-  if(!d.value)d.value=tanggalLokal(new Date());
-  tampilkanLaporanProduk();
- }
+    if(nama) nama.value = pengaturanToko.nama || 'TWENTY ONE VAPOR';
+    if(alamat) alamat.value = pengaturanToko.alamat || '';
+    if(telepon) telepon.value = pengaturanToko.telepon || '';
+    if(wa) wa.value = pengaturanToko.whatsapp || '';
 }
 
-/* GANTI PIN PEMILIK */
+function simpanPengaturanToko(){
+    if(!pemilik){
+        alert('Hanya Pemilik yang dapat mengubah pengaturan toko');
+        return;
+    }
+
+    pengaturanToko = {
+        nama: document.getElementById('namaToko').value.trim() || 'TWENTY ONE VAPOR',
+        alamat: document.getElementById('alamatToko').value.trim(),
+        telepon: document.getElementById('teleponToko').value.trim(),
+        whatsapp: document.getElementById('whatsappToko').value.trim()
+    };
+
+    simpanData();
+    alert('Pengaturan toko berhasil disimpan');
+}
+
+/* =====================================
+   GANTI PIN
+===================================== */
+
 function gantiPinPemilik(){
- if(!pemilik)return alert('Hanya Pemilik yang dapat mengganti PIN');
+    if(!pemilik) return;
 
- let lama=prompt('Masukkan PIN Pemilik saat ini:');
- if(lama===null)return;
+    const lama = prompt('Masukkan PIN Pemilik saat ini:');
+    if(lama === null) return;
 
- if(lama!==(localStorage.getItem('pinPemilik')||'1234')){
-  return alert('PIN lama salah');
- }
+    const pinLama = localStorage.getItem('jewelryOwnerPin') || '1234';
 
- let baru=prompt('Masukkan PIN baru (4-8 angka):');
- if(baru===null)return;
+    if(lama !== pinLama){
+        alert('PIN lama salah');
+        return;
+    }
 
- if(!/^\d{4,8}$/.test(baru)){
-  return alert('PIN harus terdiri dari 4-8 angka');
- }
+    const baru = prompt('Masukkan PIN Pemilik baru (4–8 angka):');
+    if(baru === null) return;
 
- if(baru===(localStorage.getItem('pinKasir')||'0000')){
-  return alert('PIN Pemilik tidak boleh sama dengan PIN Kasir');
- }
+    if(!/^[0-9]{4,8}$/.test(baru)){
+        alert('PIN harus terdiri dari 4 sampai 8 angka');
+        return;
+    }
 
- let konfirmasi=prompt('Ulangi PIN baru:');
- if(konfirmasi===null)return;
+    const pinKasir = localStorage.getItem('jewelryCashierPin') || '0000';
 
- if(baru!==konfirmasi)return alert('Konfirmasi PIN tidak sama');
+    if(baru === pinKasir){
+        alert('PIN Pemilik tidak boleh sama dengan PIN Kasir');
+        return;
+    }
 
- localStorage.setItem('pinPemilik',baru);
- alert('PIN Pemilik berhasil diganti');
+    const konfirmasi = prompt('Ulangi PIN Pemilik baru:');
+
+    if(konfirmasi !== baru){
+        alert('Konfirmasi PIN tidak sama');
+        return;
+    }
+
+    localStorage.setItem('jewelryOwnerPin', baru);
+    alert('PIN Pemilik berhasil diubah');
 }
 
-/* GANTI PIN KASIR */
 function gantiPinKasir(){
- if(!pemilik)return alert('Hanya Pemilik yang dapat mengganti PIN Kasir');
+    if(!pemilik) return;
 
- let lama=prompt('Masukkan PIN Kasir saat ini:');
- if(lama===null)return;
+    const lama = prompt('Masukkan PIN Kasir saat ini:');
+    if(lama === null) return;
 
- if(lama!==(localStorage.getItem('pinKasir')||'0000')){
-  return alert('PIN Kasir lama salah');
- }
+    const pinLama = localStorage.getItem('jewelryCashierPin') || '0000';
 
- let baru=prompt('Masukkan PIN Kasir baru (4-8 angka):');
- if(baru===null)return;
+    if(lama !== pinLama){
+        alert('PIN lama salah');
+        return;
+    }
 
- if(!/^\d{4,8}$/.test(baru)){
-  return alert('PIN harus terdiri dari 4-8 angka');
- }
+    const baru = prompt('Masukkan PIN Kasir baru (4–8 angka):');
+    if(baru === null) return;
 
- if(baru===(localStorage.getItem('pinPemilik')||'1234')){
-  return alert('PIN Kasir tidak boleh sama dengan PIN Pemilik');
- }
+    if(!/^[0-9]{4,8}$/.test(baru)){
+        alert('PIN harus terdiri dari 4 sampai 8 angka');
+        return;
+    }
 
- let konfirmasi=prompt('Ulangi PIN Kasir baru:');
- if(konfirmasi===null)return;
+    const pinOwner = localStorage.getItem('jewelryOwnerPin') || '1234';
 
- if(baru!==konfirmasi){
-  return alert('Konfirmasi PIN tidak sama');
- }
+    if(baru === pinOwner){
+        alert('PIN Kasir tidak boleh sama dengan PIN Pemilik');
+        return;
+    }
 
- localStorage.setItem('pinKasir',baru);
- alert('PIN Kasir berhasil diganti');
+    const konfirmasi = prompt('Ulangi PIN Kasir baru:');
+
+    if(konfirmasi !== baru){
+        alert('Konfirmasi PIN tidak sama');
+        return;
+    }
+
+    localStorage.setItem('jewelryCashierPin', baru);
+    alert('PIN Kasir berhasil diubah');
 }
 
-function batalEditProduk(){
- idProdukEdit=null;
- ['nama','modal','harga','stokProduk'].forEach(id=>document.getElementById(id).value='');
- fotoProdukSementara='';
- document.getElementById('fotoProduk').value='';
- tampilkanPreviewFoto('');
- document.getElementById('judulFormProduk').textContent='Tambah Produk';
+/* =====================================
+   FOTO PRODUK
+===================================== */
+
+function pilihFotoProduk(){
+    document.getElementById('fotoProduk').click();
+}
+
+function prosesFotoProduk(input){
+    const file = input.files?.[0];
+    if(!file) return;
+
+    if(!file.type.startsWith('image/')){
+        alert('File harus berupa gambar');
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+        const img = new Image();
+
+        img.onload = function(){
+            const canvas = document.createElement('canvas');
+            const batas = 800;
+
+            let lebar = img.width;
+            let tinggi = img.height;
+
+            if(lebar > tinggi && lebar > batas){
+                tinggi = Math.round(tinggi * batas / lebar);
+                lebar = batas;
+            }else if(tinggi > batas){
+                lebar = Math.round(lebar * batas / tinggi);
+                tinggi = batas;
+            }
+
+            canvas.width = lebar;
+            canvas.height = tinggi;
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img,0,0,lebar,tinggi);
+
+            fotoProdukSementara = canvas.toDataURL('image/jpeg',0.72);
+
+            document.getElementById('wadahPreviewFoto').innerHTML =
+                `<img src="${fotoProdukSementara}" alt="Preview foto produk">`;
+        };
+
+        img.src = e.target.result;
+    };
+
+    reader.readAsDataURL(file);
+}
+
+function hapusFotoProduk(){
+    fotoProdukSementara = '';
+    document.getElementById('fotoProduk').value = '';
+    document.getElementById('wadahPreviewFoto').innerHTML =
+        '<span>Belum ada foto</span>';
+}
+
+/* =====================================
+   MANAJEMEN PRODUK
+===================================== */
+
+function simpanProduk(){
+    if(!pemilik) return;
+
+    const nama = document.getElementById('nama').value.trim();
+    const modal = Number(document.getElementById('modal').value);
+    const harga = Number(document.getElementById('harga').value);
+    const stok = Number(document.getElementById('stokProduk').value);
+
+    if(!nama){
+        alert('Nama produk wajib diisi');
+        return;
+    }
+
+    if(!Number.isFinite(modal) || modal < 0){
+        alert('Harga modal tidak valid');
+        return;
+    }
+
+    if(!Number.isFinite(harga) || harga <= 0){
+        alert('Harga jual harus lebih dari nol');
+        return;
+    }
+
+    if(!Number.isInteger(stok) || stok < 0){
+        alert('Stok harus berupa angka bulat nol atau lebih');
+        return;
+    }
+
+    if(idProdukEdit !== null){
+        const p = produk.find(x => String(x.id) === String(idProdukEdit));
+
+        if(!p){
+            alert('Produk tidak ditemukan');
+            return;
+        }
+
+        const stokLama = Number(p.stok || 0);
+        const selisih = stok - stokLama;
+
+        p.nama = nama;
+        p.modal = modal;
+        p.harga = harga;
+        p.stok = stok;
+
+        if(fotoProdukSementara) p.foto = fotoProdukSementara;
+
+        if(selisih !== 0){
+            catatRiwayatStok(
+                p,
+                selisih > 0 ? 'Masuk' : 'Keluar',
+                Math.abs(selisih),
+                stokLama,
+                stok,
+                'Pemilik'
+            );
+        }
+    }else{
+        const p = {
+            id: buatId(),
+            nama,
+            modal,
+            harga,
+            stok,
+            foto: fotoProdukSementara
+        };
+
+        produk.push(p);
+
+        if(stok > 0){
+            catatRiwayatStok(
+                p,
+                'Masuk',
+                stok,
+                0,
+                stok,
+                'Pemilik'
+            );
+        }
+    }
+
+    simpanData();
+    batalEditProduk();
+    tampilkan();
+
+    alert('Produk berhasil disimpan');
 }
 
 function editProduk(id){
- if(!pemilik)return alert('Hanya pemilik yang dapat mengelola produk');
+    if(!pemilik) return;
 
- let p=produk.find(x=>x.id==id);
- if(!p)return alert('Produk tidak ditemukan');
+    const p = produk.find(x => String(x.id) === String(id));
+    if(!p) return;
 
- idProdukEdit=p.id;
- document.getElementById('nama').value=p.nama;
- document.getElementById('modal').value=p.modal;
- document.getElementById('harga').value=p.harga;
- document.getElementById('stokProduk').value=p.stok;
+    idProdukEdit = p.id;
 
- fotoProdukSementara=p.foto||'';
- document.getElementById('fotoProduk').value='';
- tampilkanPreviewFoto(fotoProdukSementara);
+    document.getElementById('nama').value = p.nama || '';
+    document.getElementById('modal').value = Number(p.modal || 0);
+    document.getElementById('harga').value = Number(p.harga || 0);
+    document.getElementById('stokProduk').value = Number(p.stok || 0);
 
- document.getElementById('judulFormProduk').textContent='Edit Produk';
- document.getElementById('produk').scrollIntoView({behavior:'smooth'});
+    fotoProdukSementara = p.foto || '';
+
+    document.getElementById('judulFormProduk').textContent = 'Edit Produk';
+
+    document.getElementById('wadahPreviewFoto').innerHTML =
+        p.foto
+        ? `<img src="${p.foto}" alt="Foto produk">`
+        : '<span>Belum ada foto</span>';
+
+    document.getElementById('produk').scrollIntoView({behavior:'smooth'});
 }
 
-function simpanProduk(){
- if(!pemilik)return alert('Hanya pemilik yang dapat mengelola produk');
+function batalEditProduk(){
+    idProdukEdit = null;
+    fotoProdukSementara = '';
 
- let n=document.getElementById('nama').value.trim();
- let m=Number(document.getElementById('modal').value);
- let h=Number(document.getElementById('harga').value);
- let s=Number(document.getElementById('stokProduk').value);
+    document.getElementById('nama').value = '';
+    document.getElementById('modal').value = '';
+    document.getElementById('harga').value = '';
+    document.getElementById('stokProduk').value = '';
+    document.getElementById('fotoProduk').value = '';
 
- if(!n||m<0||h<=0||s<0||!Number.isInteger(s)){
-  return alert('Periksa data produk');
- }
-
- if(produk.some(p=>p.nama.trim().toLowerCase()===n.toLowerCase()&&p.id!=idProdukEdit)){
-  return alert('Produk dengan nama tersebut sudah terdaftar');
- }
-
- if(idProdukEdit!==null){
-  let p=produk.find(x=>x.id==idProdukEdit);
-  if(!p)return alert('Produk tidak ditemukan');
-
-  let sebelum=Number(p.stok);
-  let perubahan=s-sebelum;
-
-  p.nama=n;
-  p.modal=m;
-  p.harga=h;
-  p.stok=s;
-  p.foto=fotoProdukSementara;
-
-  if(perubahan>0)catatRiwayatStok(n,'Stok Masuk',perubahan,sebelum,s);
-  else if(perubahan<0)catatRiwayatStok(n,'Penyesuaian',Math.abs(perubahan),sebelum,s);
-
-  alert('Produk berhasil diperbarui');
- }else{
-  produk.push({id:Date.now(),nama:n,modal:m,harga:h,stok:s,foto:fotoProdukSementara});
-  if(s>0)catatRiwayatStok(n,'Stok Masuk',s,0,s);
-  alert('Produk berhasil disimpan');
- }
-
- simpanData();
- batalEditProduk();
- tampilkan();
+    document.getElementById('judulFormProduk').textContent = 'Tambah Produk';
+    document.getElementById('wadahPreviewFoto').innerHTML =
+        '<span>Belum ada foto</span>';
 }
 
 function hapusProduk(id){
- if(!pemilik)return;
+    if(!pemilik) return;
 
- if(confirm('Hapus produk ini?')){
-  produk=produk.filter(p=>p.id!==id);
-  simpanData();
-  tampilkan();
- }
+    const p = produk.find(x => String(x.id) === String(id));
+    if(!p) return;
+
+    if(!confirm(`Hapus produk "${p.nama}"?`)) return;
+
+    produk = produk.filter(x => String(x.id) !== String(id));
+
+    simpanData();
+    tampilkan();
+
+    alert('Produk berhasil dihapus');
 }
 
+/* =====================================
+   RIWAYAT PERGERAKAN STOK
+===================================== */
+
+function catatRiwayatStok(p,jenis,jumlah,sebelum,sesudah,staff){
+    riwayatStok.push({
+        id: buatId(),
+        tanggal: new Date().toISOString(),
+        produkId: p.id,
+        nama: p.nama,
+        jenis,
+        jumlah: Number(jumlah),
+        sebelum: Number(sebelum),
+        sesudah: Number(sesudah),
+        staff: staff || (pemilik ? 'Pemilik' : 'Kasir')
+    });
+}
+
+/* =====================================
+   KERANJANG KASIR
+===================================== */
+
 function tambahKeranjang(){
- let id=Number(document.getElementById('pilihProduk').value);
- let p=produk.find(x=>x.id===id);
- let j=Number(document.getElementById('jumlah').value);
+    const id = document.getElementById('pilihProduk').value;
+    const jumlah = Number(document.getElementById('jumlah').value);
 
- if(!p||!Number.isInteger(j)||j<1){
-  return alert('Pilih produk dan jumlah yang benar');
- }
+    if(!id){
+        alert('Pilih produk terlebih dahulu');
+        return;
+    }
 
- let sudah=keranjang.filter(x=>x.id===id).reduce((a,x)=>a+x.jumlah,0);
+    if(!Number.isInteger(jumlah) || jumlah <= 0){
+        alert('Jumlah produk tidak valid');
+        return;
+    }
 
- if(j+sudah>p.stok)return alert('Stok tidak mencukupi');
+    const p = produk.find(x => String(x.id) === String(id));
 
- let ada=keranjang.find(x=>x.id===id);
+    if(!p){
+        alert('Produk tidak ditemukan');
+        return;
+    }
 
- if(ada)ada.jumlah+=j;
- else keranjang.push({id,nama:p.nama,harga:p.harga,modal:p.modal,jumlah:j});
+    const sudahAda = keranjang.find(x => String(x.id) === String(p.id));
+    const jumlahKeranjang = sudahAda ? sudahAda.jumlah : 0;
 
- tampilkanKeranjang();
+    if(jumlahKeranjang + jumlah > Number(p.stok || 0)){
+        alert('Stok produk tidak mencukupi');
+        return;
+    }
+
+    if(sudahAda){
+        sudahAda.jumlah += jumlah;
+    }else{
+        keranjang.push({
+            id:p.id,
+            nama:p.nama,
+            harga:Number(p.harga || 0),
+            modal:Number(p.modal || 0),
+            jumlah
+        });
+    }
+
+    document.getElementById('jumlah').value = 1;
+    tampilkanKeranjang();
+}
+
+function hapusDariKeranjang(id){
+    keranjang = keranjang.filter(x => String(x.id) !== String(id));
+    tampilkanKeranjang();
 }
 
 function tampilkanKeranjang(){
- let el=document.getElementById('keranjang');
+    const wadah = document.getElementById('keranjang');
 
- if(!keranjang.length){
-  el.innerHTML='<div class="empty">Keranjang masih kosong</div>';
- }else{
-  el.innerHTML=keranjang.map((x,i)=>`
-   <div class="item">
-    <div class="row">
-     <div><b>${x.nama}</b><br><small>${x.jumlah} × ${rp(x.harga)}</small></div>
-     <div><b>${rp(x.harga*x.jumlah)}</b><br><button class="red small-btn" onclick="hapusKeranjang(${i})">Hapus</button></div>
-    </div>
-   </div>
-  `).join('');
- }
+    if(!keranjang.length){
+        wadah.innerHTML = 'Keranjang masih kosong';
+        wadah.classList.add('empty');
+        document.getElementById('total').textContent = rp(0);
+        return;
+    }
 
- document.getElementById('total').textContent=rp(keranjang.reduce((a,x)=>a+x.harga*x.jumlah,0));
+    wadah.classList.remove('empty');
+
+    wadah.innerHTML = keranjang.map(item=>`
+        <div class="item">
+            <div class="row">
+                <b>${aman(item.nama)}</b>
+                <button class="red small-btn" onclick="hapusDariKeranjang('${String(item.id)}')">Hapus</button>
+            </div>
+            <div class="row">
+                <span class="muted">${item.jumlah} × ${rp(item.harga)}</span>
+                <b>${rp(item.jumlah * item.harga)}</b>
+            </div>
+        </div>
+    `).join('');
+
+    const total = keranjang.reduce((sum,item)=>
+        sum + item.harga * item.jumlah,0
+    );
+
+    document.getElementById('total').textContent = rp(total);
 }
 
-function hapusKeranjang(i){
- keranjang.splice(i,1);
- tampilkanKeranjang();
+/* =====================================
+   PEMBAYARAN
+===================================== */
+
+function bukaModalPembayaran(){
+    if(!keranjang.length){
+        alert('Keranjang masih kosong');
+        return;
+    }
+
+    const umur = document.getElementById('umur');
+
+    if(!umur.checked){
+        alert('Pastikan pembeli telah memenuhi batas usia yang berlaku');
+        return;
+    }
+
+    document.getElementById('modalPembayaran').style.display = 'flex';
+}
+
+function tutupModalPembayaran(){
+    document.getElementById('modalPembayaran').style.display = 'none';
+}
+
+function normalisasiMetodePembayaran(metode){
+    const nilai = String(metode || '').toLowerCase();
+
+    if(nilai.includes('cash') || nilai.includes('tunai')){
+        return 'Cash';
+    }
+
+    if(
+        nilai.includes('bank') ||
+        nilai.includes('transfer') ||
+        nilai.includes('payout')
+    ){
+        return 'Bank Payout';
+    }
+
+    if(nilai.includes('qris')){
+        return 'QRIS';
+    }
+
+    return metode;
 }
 
 function simpanTransaksi(){
- if(!keranjang.length)return alert('Keranjang masih kosong');
+    if(!keranjang.length){
+        alert('Keranjang masih kosong');
+        return;
+    }
 
- if(!document.getElementById('umur').checked){
-  return alert('Konfirmasi pemeriksaan usia wajib dilakukan');
- }
+    if(!document.getElementById('umur').checked){
+        alert('Konfirmasi batas usia terlebih dahulu');
+        return;
+    }
 
- let total=keranjang.reduce((a,x)=>a+x.harga*x.jumlah,0);
- let modal=keranjang.reduce((a,x)=>a+x.modal*x.jumlah,0);
+    const metode = normalisasiMetodePembayaran(
+        document.getElementById('bayar').value
+    );
 
- for(let x of keranjang){
-  let p=produk.find(p=>p.id===x.id);
-  if(!p||p.stok<x.jumlah)return alert('Stok berubah atau tidak mencukupi');
- }
+    if(!['Cash','Bank Payout','QRIS'].includes(metode)){
+        alert('Metode pembayaran tidak valid');
+        return;
+    }
 
- keranjang.forEach(x=>{
-  let p=produk.find(p=>p.id===x.id);
-  let sebelum=p.stok;
-  p.stok-=x.jumlah;
-  catatRiwayatStok(p.nama,'Stok Keluar',x.jumlah,sebelum,p.stok);
- });
+    for(const item of keranjang){
+        const p = produk.find(x => String(x.id) === String(item.id));
 
- let t={
-  tanggal:new Date().toISOString(),
-  items:keranjang.map(x=>({...x})),
-  total,
-  laba:total-modal,
-  bayar:document.getElementById('bayar').value
- };
+        if(!p){
+            alert(`Produk ${item.nama} tidak ditemukan`);
+            return;
+        }
 
- transaksi.push(t);
- simpanData();
+        if(Number(p.stok || 0) < item.jumlah){
+            alert(`Stok ${item.nama} tidak mencukupi`);
+            return;
+        }
+    }
 
- let nomor='21V-'+Date.now().toString().slice(-8);
- let garis='--------------------------------';
+    const total = keranjang.reduce((sum,item)=>
+        sum + item.harga * item.jumlah,0
+    );
 
- let struk=
- '       TWENTY ONE VAPOR\n'+
- '          21 VAPE STORE\n'+
- garis+'\n'+
- '          STRUK PEMBELIAN\n'+
- garis+'\n'+
- 'No. Transaksi : '+nomor+'\n'+
- 'Tanggal       : '+new Date(t.tanggal).toLocaleString('id-ID')+'\n'+
- garis+'\n'+
- t.items.map(x=>x.nama+'\n'+x.jumlah+' x '+rp(x.harga)+' = '+rp(x.harga*x.jumlah)).join('\n')+'\n'+
- garis+'\n'+
- ' TOTAL       : '+rp(total)+'\n'+
- ' Pembayaran  : '+t.bayar+'\n'+
- garis+'\n'+
- '       TERIMA KASIH\n'+
- '     SELAMAT BERBELANJA\n'+
- '       TWENTY ONE VAPOR';
+    const modalTotal = keranjang.reduce((sum,item)=>
+        sum + item.modal * item.jumlah,0
+    );
 
- alert('Transaksi berhasil disimpan\n\n'+struk);
+    const laba = total - modalTotal;
 
- setTimeout(()=>tampilkanPilihanCetak(struk),300);
+    const nomor = '21V-' + String(Date.now()).slice(-8);
 
- keranjang=[];
- document.getElementById('umur').checked=false;
- tampilkan();
+    const itemTransaksi = keranjang.map(item=>({
+        id:item.id,
+        nama:item.nama,
+        harga:item.harga,
+        modal:item.modal,
+        jumlah:item.jumlah,
+        subtotal:item.harga * item.jumlah
+    }));
+
+    for(const item of keranjang){
+        const p = produk.find(x => String(x.id) === String(item.id));
+
+        const stokLama = Number(p.stok || 0);
+        p.stok = stokLama - item.jumlah;
+
+        catatRiwayatStok(
+            p,
+            'Keluar',
+            item.jumlah,
+            stokLama,
+            p.stok,
+            pemilik ? 'Pemilik' : 'Kasir'
+        );
+    }
+
+    const dataTransaksi = {
+        id:buatId(),
+        nomor,
+        tanggal:new Date().toISOString(),
+        items:itemTransaksi,
+        total,
+        modal:modalTotal,
+        laba,
+        bayar:metode
+    };
+
+    transaksi.push(dataTransaksi);
+
+    const namaToko = pengaturanToko.nama || 'TWENTY ONE VAPOR';
+    const alamat = pengaturanToko.alamat || '';
+    const telepon = pengaturanToko.telepon || '';
+    const whatsapp = pengaturanToko.whatsapp || '';
+
+    let struk = '';
+    struk += namaToko.toUpperCase() + '\n';
+
+    if(alamat) struk += alamat + '\n';
+    if(telepon) struk += 'Telp: ' + telepon + '\n';
+    if(whatsapp) struk += 'WA: ' + whatsapp + '\n';
+
+    struk += '--------------------------------\n';
+    struk += 'No: ' + nomor + '\n';
+    struk += 'Tanggal: ' + new Date().toLocaleString('id-ID') + '\n';
+    struk += 'Kasir: ' + (pemilik ? 'Pemilik' : 'Kasir') + '\n';
+    struk += '--------------------------------\n';
+
+    itemTransaksi.forEach(item=>{
+        struk += item.nama + '\n';
+        struk += item.jumlah + ' x ' + rp(item.harga) + '\n';
+        struk += 'Subtotal: ' + rp(item.subtotal) + '\n';
+    });
+
+    struk += '--------------------------------\n';
+    struk += 'TOTAL: ' + rp(total) + '\n';
+    struk += 'Pembayaran: ' + metode + '\n';
+    struk += '--------------------------------\n';
+    struk += 'Terima kasih telah berbelanja\n';
+    struk += 'TWENTY ONE VAPOR\n';
+
+    window.strukTerakhir = struk;
+
+    simpanData();
+
+    keranjang = [];
+    document.getElementById('umur').checked = false;
+
+    tutupModalPembayaran();
+    tampilkan();
+    tampilkanKeranjang();
+
+    setTimeout(()=>{
+        tampilkanPilihanCetak(struk);
+    },300);
+
+    alert('Transaksi berhasil disimpan');
 }
 
-/* RIWAYAT STOK */
-function tampilkanRiwayatStok(){
- let tanggal=document.getElementById('tanggalFilterStok')?.value||'';
-
- let dataTanggal=riwayatStok.filter(x=>!tanggal||(x.tanggal&&tanggalLokal(x.tanggal)===tanggal));
-
- let masuk=dataTanggal.filter(x=>x.jenis==='Stok Masuk').reduce((a,x)=>a+Number(x.jumlah||0),0);
- let keluar=dataTanggal.filter(x=>x.jenis==='Stok Keluar').reduce((a,x)=>a+Number(x.jumlah||0),0);
- let penyesuaian=dataTanggal.filter(x=>x.jenis==='Penyesuaian').reduce((a,x)=>a+Number(x.jumlah||0),0);
-
- document.getElementById('totalStokMasuk').innerText=masuk+' unit';
- document.getElementById('totalStokKeluar').innerText=keluar+' unit';
- document.getElementById('totalPenyesuaian').innerText=penyesuaian+' unit';
-
- let kata=(document.getElementById('cariRiwayatStok')?.value||'').toLowerCase();
-
- let data=dataTanggal.filter(x=>String(x.nama||'').toLowerCase().includes(kata)).slice().reverse();
-
- document.getElementById('daftarRiwayatStok').innerHTML=data.length?data.map(x=>`
-  <div class="item">
-   <div class="row"><b>${x.nama||'Produk'}</b><span class="badge">${x.jenis}</span></div>
-   <p class="muted">Perubahan: ${x.jenis==='Stok Keluar'||(x.jenis==='Penyesuaian'&&Number(x.sesudah)<Number(x.sebelum))?'-':'+'}${x.jumlah} unit · ${x.sebelum} → ${x.sesudah}</p>
-   <small>Petugas: ${x.petugas||'-'} · ${x.tanggal?new Date(x.tanggal).toLocaleString('id-ID'):'-'}</small>
-  </div>
- `).join(''):'<div class="empty">Belum ada riwayat stok</div>';
-}
-
-function resetFilterStok(){
- document.getElementById('tanggalFilterStok').value='';
- tampilkanRiwayatStok();
-}
-
-/* DASHBOARD */
-function tampilkanDashboard(){
- let hariIni=new Date().toDateString();
-
- let hari=transaksi.filter(t=>new Date(t.tanggal).toDateString()===hariIni);
-
- let omzet=hari.reduce((a,t)=>a+Number(t.total||0),0);
- let laba=hari.reduce((a,t)=>a+Number(t.laba||0),0);
-
- document.getElementById('dashOmzet').innerText=rp(omzet);
- document.getElementById('dashLaba').innerText=rp(laba);
- document.getElementById('dashTransaksi').innerText=hari.length;
- document.getElementById('dashProduk').innerText=produk.length;
-
- let low=produk.filter(p=>Number(p.stok)<=5);
-
- document.getElementById('dashStok').innerHTML=low.length?low.map(p=>`
-  <div class="payment-line row"><span>${p.nama}</span><span class="badge low">Stok ${p.stok}</span></div>
- `).join(''):'Tidak ada stok menipis';
-
- let jual={};
-
- hari.forEach(t=>(t.items||[]).forEach(x=>{
-  jual[x.nama]=(jual[x.nama]||0)+Number(x.jumlah||0);
- }));
-
- let top=Object.entries(jual).sort((a,b)=>b[1]-a[1]).slice(0,5);
-
- document.getElementById('dashTerlaris').innerHTML=top.length?top.map((x,i)=>`
-  <div class="payment-line row"><span>${i+1}. ${x[0]}</span><b>${x[1]} terjual</b></div>
- `).join(''):'Belum ada penjualan hari ini';
-}
-
-/* TAMPILKAN DATA */
-function tampilkan(){
- if(pemilik)tampilkanDashboard();
-
- let urut=produk.slice().sort((a,b)=>a.nama.localeCompare(b.nama,'id',{sensitivity:'base'}));
- let kata=(document.getElementById('cariKasir')?.value||'').toLowerCase();
- let hasil=urut.filter(p=>p.nama.toLowerCase().includes(kata));
-
- let pilih=document.getElementById('pilihProduk');
- let lama=pilih.value;
-
- pilih.innerHTML=hasil.map(p=>`
-  <option value="${p.id}">${p.nama} — ${rp(p.harga)} (Stok ${p.stok})</option>
- `).join('');
-
- if(hasil.some(p=>String(p.id)===lama))pilih.value=lama;
-
- document.getElementById('katalogProduk').innerHTML=hasil.length?hasil.map(p=>`
-  <div class="product-tile">
-   <div class="product-art">${p.foto?`<img src="${p.foto}" alt="Foto produk">`:'✦'}</div>
-   <b>${p.nama}</b>
-   <strong>${rp(p.harga)}</strong>
-   <small>Stok tersedia: ${p.stok}</small>
-   <button class="small-btn" onclick="document.getElementById('pilihProduk').value='${p.id}';document.getElementById('jumlah').focus()">Pilih Produk</button>
-  </div>
- `).join(''):'<div class="empty">Produk belum tersedia</div>';
-
- let kp=(document.getElementById('cariProduk')?.value||'').toLowerCase();
- let filter=urut.filter(p=>p.nama.toLowerCase().includes(kp));
-
- document.getElementById('jumlahProdukLabel').textContent=produk.length+' produk';
-
- document.getElementById('daftarProduk').innerHTML=filter.length?`
-  <div class="table-wrap">
-   <table>
-    <thead><tr><th>Nama Produk</th><th>Modal</th><th>Harga Jual</th><th>Margin</th><th>Stok</th><th>Aksi</th></tr></thead>
-    <tbody>
-     ${filter.map(p=>`
-      <tr>
-       <td><b>${p.nama}</b></td>
-       <td>${rp(p.modal)}</td>
-       <td>${rp(p.harga)}</td>
-       <td>${rp(p.harga-p.modal)}</td>
-       <td><span class="badge ${p.stok<=5?'low':'good'}">${p.stok}</span></td>
-       <td><button class="blue small-btn" onclick="editProduk(${p.id})">Edit</button><button class="red small-btn" onclick="hapusProduk(${p.id})">Hapus</button></td>
-      </tr>
-     `).join('')}
-    </tbody>
-   </table>
-  </div>
- `:'<div class="empty">Belum ada produk</div>';
-
- let dt=transaksi.slice().reverse();
-
- document.getElementById('daftarTransaksi').innerHTML=dt.length?dt.map((t,i)=>`
-  <div class="item">
-   <div class="row"><b>Transaksi #${dt.length-i}</b><b style="color:var(--gold)">${rp(t.total)}</b></div>
-   <small>${new Date(t.tanggal).toLocaleString('id-ID')} · ${t.bayar||'-'}</small>
-   <p class="muted">${(t.items||[]).map(x=>x.nama+' × '+x.jumlah).join(', ')}</p>
-   ${pemilik?'<small>Laba kotor: '+rp(t.laba)+'</small>':''}
-  </div>
- `).join(''):'<div class="empty">Belum ada transaksi</div>';
-
- let omzet=transaksi.reduce((a,t)=>a+Number(t.total||0),0);
- let laba=transaksi.reduce((a,t)=>a+Number(t.laba||0),0);
-
- document.getElementById('ringkasan').innerHTML='Jumlah transaksi: '+transaksi.length+'<br>Omzet: '+rp(omzet)+(pemilik?'<br>Laba kotor: '+rp(laba):'');
-
- tampilkanKeranjang();
-
- if(!document.getElementById('stok').classList.contains('hidden'))tampilkanRiwayatStok();
-}
-
-function tanggalLokal(waktu){
- let d=new Date(waktu);
- return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-}
-
-/* LAPORAN HARIAN */
-function tampilkanLaporanProduk(){
- let tanggal=document.getElementById('tanggalLaporanProduk').value;
- let hasil=document.getElementById('hasilLaporanProduk');
-
- if(!tanggal){
-  hasil.innerHTML='Silakan pilih tanggal laporan';
-  return;
- }
-
- let daftar=transaksi.filter(t=>t.tanggal&&tanggalLokal(t.tanggal)===tanggal&&!t.dibatalkan);
-
- if(!daftar.length){
-  hasil.innerHTML='<div class="empty">Tidak ada transaksi pada tanggal ini</div>';
-  return;
- }
-
- let data={};
-
- daftar.forEach(t=>(t.items||[]).forEach(x=>{
-  let id=x.id||x.nama;
-  if(!data[id])data[id]={nama:x.nama,jumlah:0,omzet:0,modal:0};
-  data[id].jumlah+=Number(x.jumlah||0);
-  data[id].omzet+=Number(x.harga||0)*Number(x.jumlah||0);
-  data[id].modal+=Number(x.modal||0)*Number(x.jumlah||0);
- }));
-
- let list=Object.values(data);
- let omzet=daftar.reduce((a,t)=>a+Number(t.total||0),0);
- let laba=daftar.reduce((a,t)=>a+Number(t.laba||0),0);
- let metode={'Tunai':0,'Transfer Bank':0,'QRIS':0,'E-Wallet':0};
-
- daftar.forEach(t=>{
-  if(metode[t.bayar]!==undefined)metode[t.bayar]+=Number(t.total||0);
- });
-
- hasil.innerHTML=
- '<h3>Rincian Produk Terjual</h3>'+
- list.map(x=>`
-  <div class="item">
-   <b>${x.nama}</b><br>
-   Terjual: ${x.jumlah} unit · Omzet: ${rp(x.omzet)}
-   ${pemilik?'<br>Modal: '+rp(x.modal)+' · Laba: '+rp(x.omzet-x.modal):''}
-  </div>
- `).join('')+
- `<div class="total-box">
-  <b>TOTAL LAPORAN</b>
-  <p>
-   Jumlah transaksi: ${daftar.length}<br>
-   Total terjual: ${list.reduce((a,x)=>a+x.jumlah,0)} unit<br>
-   Total omzet: ${rp(omzet)}
-   ${pemilik?'<br>Total modal: '+rp(omzet-laba)+'<br>Total laba kotor: '+rp(laba):''}
-  </p>
- </div>
- <h3>Total Berdasarkan Pembayaran</h3>
- <div class="item">
-  Tunai: ${rp(metode.Tunai)}<br>
-  Transfer Bank: ${rp(metode['Transfer Bank'])}<br>
-  QRIS: ${rp(metode.QRIS)}<br>
-  E-Wallet: ${rp(metode['E-Wallet'])}
- </div>`;
-}
-
-/* BACKUP DAN RESTORE */
-function backup(){
- let data=JSON.stringify({produk,transaksi,riwayatStok});
-
- if(window.Android&&typeof Android.saveBackup==='function'){
-  Android.saveBackup(data);
- }else{
-  let blob=new Blob([data],{type:'application/json'});
-  let url=URL.createObjectURL(blob);
-  let a=document.createElement('a');
-  a.href=url;
-  a.download='21Vapor-Backup.json';
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
- }
-}
-
-function pulihkanDariTeks(teks){
- try{
-  let d=JSON.parse(teks);
-
-  if(!d||!Array.isArray(d.produk)||!Array.isArray(d.transaksi)){
-   throw new Error('Struktur backup tidak sesuai');
-  }
-
-  if(!confirm('Pulihkan '+d.produk.length+' produk dan '+d.transaksi.length+' transaksi? Data saat ini akan diganti.'))return;
-
-  produk=d.produk;
-  transaksi=d.transaksi;
-  riwayatStok=Array.isArray(d.riwayatStok)?d.riwayatStok:[];
-
-  simpanData();
-  tampilkan();
-  alert('Backup berhasil dipulihkan');
- }catch(e){
-  alert('Backup tidak valid: '+e.message);
- }
-}
-
-function restore(){
- let f=document.getElementById('fileBackup').files[0];
- if(!f)return alert('Pilih file backup');
-
- let r=new FileReader();
- r.onload=()=>pulihkanDariTeks(r.result);
- r.onerror=()=>alert('Gagal membaca file backup');
- r.readAsText(f);
-}
-
-/* CETAK LAPORAN */
-function cetakLaporanBulanan(){
- let bulan=document.getElementById('bulanLaporan').value;
- if(!bulan)return alert('Pilih bulan terlebih dahulu');
-
- let daftar=transaksi.filter(t=>t.tanggal&&t.tanggal.startsWith(bulan)&&!t.dibatalkan);
- let omzet=daftar.reduce((a,t)=>a+Number(t.total||0),0);
- let laba=daftar.reduce((a,t)=>a+Number(t.laba||0),0);
- let metode={'Tunai':0,'Transfer Bank':0,'QRIS':0,'E-Wallet':0};
-
- daftar.forEach(t=>{
-  if(metode[t.bayar]!==undefined)metode[t.bayar]+=Number(t.total||0);
- });
-
- laporanUntukDicetak=`
- <html>
- <head><meta charset="UTF-8"><title>Laporan 21Vapor</title></head>
- <body style="font-family:Arial;padding:20px">
-  <h2>TWENTY ONE VAPOR</h2>
-  <h3>Laporan Penjualan Bulanan</h3>
-  <p>Bulan: ${bulan}</p><hr>
-  <h3>Rincian Transaksi</h3>
-  ${daftar.map(t=>`
-   <p>
-    ${new Date(t.tanggal).toLocaleString('id-ID')}<br>
-    Pembayaran: ${t.bayar}<br>
-    Total: ${rp(t.total)}
-    ${pemilik?'<br>Modal: '+rp(Number(t.total)-Number(t.laba))+'<br>Laba: '+rp(t.laba):''}
-   </p>
-  `).join('')}
-  <hr>
-  <p>
-   Jumlah transaksi: ${daftar.length}<br>
-   Total Tunai: ${rp(metode.Tunai)}<br>
-   Total Transfer Bank: ${rp(metode['Transfer Bank'])}<br>
-   Total QRIS: ${rp(metode.QRIS)}<br>
-   Total E-Wallet: ${rp(metode['E-Wallet'])}
-  </p>
-  <h3>Total Keseluruhan: ${rp(omzet)}</h3>
-  ${pemilik?'<p>Total Modal: '+rp(omzet-laba)+'<br>Total Laba Kotor: '+rp(laba)+'</p>':''}
- </body>
- </html>`;
-
- document.getElementById('modalLaporan').style.display='flex';
-}
-
-function cetakLaporanHarianProduk(){
- let tanggal=document.getElementById('tanggalLaporanProduk').value;
- if(!tanggal)return alert('Pilih tanggal terlebih dahulu');
-
- tampilkanLaporanProduk();
-
- laporanUntukDicetak=`
- <html>
- <head><meta charset="UTF-8"><title>Laporan Harian 21Vapor</title></head>
- <body style="font-family:Arial;padding:20px">
-  <h2>TWENTY ONE VAPOR</h2>
-  <h3>Laporan Harian Produk</h3>
-  <p>Tanggal: ${new Date(tanggal+'T00:00:00').toLocaleDateString('id-ID')}</p>
-  <hr>
-  ${document.getElementById('hasilLaporanProduk').innerHTML}
- </body>
- </html>`;
-
- document.getElementById('modalLaporan').style.display='flex';
-}
-
-function tutupModalLaporan(){
- document.getElementById('modalLaporan').style.display='none';
-}
-
-/* CETAK LAPORAN - BLUETOOTH / PDF */
-function pilihCetakLaporan(pilihan){
- tutupModalLaporan();
-
- if(pilihan==='bluetooth'){
-  let printer=localStorage.getItem('printerBluetooth');
-
-  if(!printer)return alert('Hubungkan printer terlebih dahulu melalui menu Printer');
-
-  if(!window.Android||typeof Android.printBluetooth!=='function'){
-   return alert('Fitur Bluetooth Android belum terhubung. Silakan gunakan aplikasi APK 21Vapor.');
-  }
-
-  let ukuran=parseInt(localStorage.getItem('ukuranKertas')||'58');
-  let el=document.createElement('div');
-  el.innerHTML=laporanUntukDicetak;
-
-  try{
-   Android.printBluetooth(el.innerText||el.textContent,ukuran);
-  }catch(e){
-   alert('Gagal mencetak melalui Bluetooth: '+e.message);
-  }
-
- }else if(pilihan==='pdf'){
-  if(window.Android&&typeof Android.printReport==='function'){
-   Android.printReport(laporanUntukDicetak);
-  }else{
-   alert('Fitur PDF Android belum terhubung');
-  }
- }
-}
-
-/* PENGATURAN PRINTER */
-function refreshPrinter(){
- try{
-  if(!window.Android||typeof Android.getPairedPrinters!=='function'){
-   throw new Error('Fitur printer Android belum terhubung');
-  }
-
-  let hasil=Android.getPairedPrinters();
-  let daftar=typeof hasil==='string'?JSON.parse(hasil):hasil;
-
-  if(!Array.isArray(daftar)){
-   throw new Error('Data printer tidak valid');
-  }
-
-  let pilihan=document.getElementById('printerList');
-  pilihan.innerHTML='<option value="">Pilih printer</option>';
-
-  if(!daftar.length){
-   document.getElementById('statusPrinter').innerText='Belum ada printer yang dipasangkan';
-   return;
-  }
-
-  daftar.forEach(p=>{
-   let o=document.createElement('option');
-   o.value=p.address;
-   o.textContent=p.name+' ('+p.address+')';
-   pilihan.appendChild(o);
-  });
-
-  let saved=localStorage.getItem('printerBluetooth');
-  if(saved)pilihan.value=saved;
-
-  document.getElementById('statusPrinter').innerText=daftar.length+' perangkat ditemukan';
-
- }catch(e){
-  document.getElementById('statusPrinter').innerText='Printer belum dapat dicari';
-  alert('Gagal mencari printer Bluetooth. '+e.message);
- }
-}
-
-function hubungkanPrinter(){
- let alamat=document.getElementById('printerList').value;
-
- if(!alamat)return alert('Pilih printer terlebih dahulu');
-
- if(!window.Android||typeof Android.connectPrinter!=='function'){
-  return alert('Fitur koneksi printer Android belum terhubung. Pilihan printer belum disimpan.');
- }
-
- try{
-  Android.connectPrinter(alamat);
-  localStorage.setItem('printerBluetooth',alamat);
-  document.getElementById('statusPrinter').innerText='Permintaan koneksi dikirim ke printer';
- }catch(e){
-  alert('Gagal menghubungkan printer: '+e.message);
- }
-}
-
-function putuskanPrinter(){
- if(window.Android&&typeof Android.disconnectPrinter==='function'){
-  try{
-   Android.disconnectPrinter();
-  }catch(e){
-   alert('Gagal memutuskan printer: '+e.message);
-   return;
-  }
- }
-
- localStorage.removeItem('printerBluetooth');
- document.getElementById('printerList').value='';
- document.getElementById('statusPrinter').innerText='Printer diputus';
-}
-
-document.getElementById('ukuranKertas').value=localStorage.getItem('ukuranKertas')||'58';
-
-document.getElementById('ukuranKertas').addEventListener('change',function(){
- localStorage.setItem('ukuranKertas',this.value);
-});
-
-/* CETAK STRUK */
 function tampilkanPilihanCetak(struk){
- strukUntukDicetak=struk;
- document.getElementById('modalCetak').style.display='flex';
+    window.strukTerakhir = struk;
+    document.getElementById('modalCetak').style.display = 'flex';
 }
 
 function tutupModalCetak(){
- document.getElementById('modalCetak').style.display='none';
+    document.getElementById('modalCetak').style.display = 'none';
+}
+/* =====================================
+   CETAK STRUK
+===================================== */
+
+function pilihCetak(metode){
+    const struk = window.strukTerakhir || '';
+
+    if(!struk){
+        alert('Tidak ada struk untuk dicetak');
+        return;
+    }
+
+    const pilihan = String(metode || '').toLowerCase();
+
+    if(
+        pilihan.includes('bluetooth') ||
+        pilihan.includes('printer')
+    ){
+        if(window.Android &&
+           typeof Android.printBluetooth === 'function'){
+
+            const ukuran = parseInt(
+                localStorage.getItem('ukuranKertas21Vapor') || '58',
+                10
+            );
+
+            Android.printBluetooth(struk, ukuran);
+            tutupModalCetak();
+        }else{
+            alert('Printer Bluetooth tersedia pada aplikasi Android');
+        }
+
+        return;
+    }
+
+    if(
+        pilihan.includes('pdf') ||
+        pilihan.includes('simpan')
+    ){
+        if(window.Android &&
+           typeof Android.printReceipt === 'function'){
+
+            Android.printReceipt(struk);
+            tutupModalCetak();
+        }else{
+            const jendela = window.open('', '_blank');
+
+            if(!jendela){
+                alert('Browser memblokir jendela cetak. Izinkan pop-up terlebih dahulu.');
+                return;
+            }
+
+            jendela.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Struk 21Vapor</title>
+                    <style>
+                        body{
+                            font-family:monospace;
+                            white-space:pre-wrap;
+                            width:280px;
+                            margin:10px auto;
+                            font-size:12px;
+                        }
+                        @page{margin:5mm}
+                    </style>
+                </head>
+                <body>${struk.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</body>
+                </html>
+            `);
+
+            jendela.document.close();
+            jendela.focus();
+
+            setTimeout(()=>{
+                jendela.print();
+            },300);
+        }
+
+        return;
+    }
+
+    if(
+        pilihan.includes('whatsapp') ||
+        pilihan.includes('wa')
+    ){
+        if(window.Android &&
+           typeof Android.shareReceipt === 'function'){
+            Android.shareReceipt(struk);
+        }else{
+            const url = 'https://wa.me/?text=' + encodeURIComponent(struk);
+            window.open(url, '_blank');
+        }
+
+        tutupModalCetak();
+        return;
+    }
+
+    alert('Pilihan cetak tidak dikenali');
 }
 
-function pilihCetak(pilihan){
- tutupModalCetak();
+/* =====================================
+   UKURAN KERTAS PRINTER
+===================================== */
 
- if(pilihan==='bluetooth'){
-  if(!localStorage.getItem('printerBluetooth')){
-   return alert('Hubungkan printer terlebih dahulu melalui menu Printer');
-  }
+function simpanUkuranKertas(){
+    const ukuran = document.getElementById('ukuranKertas').value;
 
-  if(window.Android&&typeof Android.printBluetooth==='function'){
-   Android.printBluetooth(strukUntukDicetak,parseInt(localStorage.getItem('ukuranKertas')||'58'));
-  }else{
-   alert('Fitur Bluetooth Android belum terhubung');
-  }
+    localStorage.setItem('ukuranKertas21Vapor', ukuran);
 
- }else if(pilihan==='pdf'){
-  if(window.Android&&typeof Android.printReceipt==='function'){
-   Android.printReceipt(strukUntukDicetak);
-  }else{
-   alert('Fitur PDF Android belum terhubung');
-  }
-
- }else if(pilihan==='whatsapp'){
-  if(window.Android&&typeof Android.shareReceipt==='function'){
-   Android.shareReceipt(strukUntukDicetak);
-  }else{
-   let url='https://wa.me/?text='+encodeURIComponent(strukUntukDicetak);
-   window.open(url,'_blank');
-  }
- }
+    alert('Ukuran kertas berhasil disimpan');
 }
+
+function muatUkuranKertas(){
+    const ukuran = localStorage.getItem('ukuranKertas21Vapor') || '58';
+
+    const pilihan = document.getElementById('ukuranKertas');
+
+    if(pilihan){
+        pilihan.value = ukuran;
+    }
+}
+
+/* =====================================
+   PRINTER BLUETOOTH
+===================================== */
+
+function refreshPrinter(){
+    const daftar = document.getElementById('printerList');
+    const status = document.getElementById('statusPrinter');
+
+    if(!window.Android ||
+       typeof Android.getPairedPrinters !== 'function'){
+
+        status.textContent = 'Daftar printer tersedia melalui aplikasi Android';
+        return;
+    }
+
+    status.textContent = 'Mencari printer Bluetooth...';
+
+    try{
+        const hasil = Android.getPairedPrinters();
+        const perangkat = JSON.parse(hasil || '[]');
+
+        daftar.innerHTML = '<option value="">Pilih printer</option>';
+
+        if(!Array.isArray(perangkat) || perangkat.length === 0){
+            status.textContent = 'Tidak ada printer. Pastikan Bluetooth aktif dan printer sudah dipasangkan.';
+            return;
+        }
+
+        perangkat.forEach(p=>{
+            const nama = p.name || p.nama || 'Bluetooth Printer';
+            const alamat = p.address || p.alamat || '';
+
+            if(!alamat) return;
+
+            const option = document.createElement('option');
+            option.value = alamat;
+            option.textContent = `${nama} (${alamat})`;
+
+            daftar.appendChild(option);
+        });
+
+        status.textContent = 'Pilih printer yang ingin dihubungkan';
+
+    }catch(error){
+        status.textContent = 'Gagal membaca daftar printer: ' + error.message;
+    }
+}
+
+function hubungkanPrinter(){
+    const alamat = document.getElementById('printerList').value;
+    const status = document.getElementById('statusPrinter');
+
+    if(!alamat){
+        alert('Pilih printer terlebih dahulu');
+        return;
+    }
+
+    if(!window.Android ||
+       typeof Android.connectPrinter !== 'function'){
+
+        alert('Fitur printer Bluetooth hanya tersedia di aplikasi Android');
+        return;
+    }
+
+    status.textContent = 'Menghubungkan printer...';
+
+    try{
+        Android.connectPrinter(alamat);
+        status.textContent = 'Permintaan koneksi dikirim ke Android';
+    }catch(error){
+        status.textContent = 'Koneksi gagal: ' + error.message;
+    }
+}
+
+function putuskanPrinter(){
+    if(window.Android &&
+       typeof Android.disconnectPrinter === 'function'){
+
+        Android.disconnectPrinter();
+        document.getElementById('statusPrinter').textContent =
+            'Printer diputuskan';
+    }else{
+        document.getElementById('statusPrinter').textContent =
+            'Fitur tersedia di aplikasi Android';
+    }
+}
+
+/* =====================================
+   RIWAYAT TRANSAKSI
+===================================== */
+
+function tampilkanRiwayatTransaksi(){
+    const wadah = document.getElementById('daftarTransaksi');
+
+    if(!transaksi.length){
+        wadah.innerHTML = '<div class="empty">Belum ada transaksi</div>';
+        return;
+    }
+
+    const data = [...transaksi].reverse();
+
+    wadah.innerHTML = `
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nomor</th>
+                    <th>Tanggal</th>
+                    <th>Total</th>
+                    <th>Pembayaran</th>
+                    <th>Detail</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${data.map(t=>`
+                    <tr>
+                        <td>${aman(t.nomor || '-')}</td>
+                        <td>${new Date(t.tanggal).toLocaleString('id-ID')}</td>
+                        <td>${rp(t.total)}</td>
+                        <td>${aman(normalisasiMetodePembayaran(t.bayar))}</td>
+                        <td>
+                            <button class="small-btn secondary"
+                                onclick="lihatDetailTransaksi('${String(t.id)}')">
+                                Detail
+                            </button>
+                        </td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+        </div>
+    `;
+}
+
+function lihatDetailTransaksi(id){
+    const t = transaksi.find(x=>String(x.id) === String(id));
+
+    if(!t) return;
+
+    let isi = `Nomor: ${t.nomor || '-'}\n`;
+    isi += `Tanggal: ${new Date(t.tanggal).toLocaleString('id-ID')}\n`;
+    isi += '----------------------------\n';
+
+    (t.items || []).forEach(item=>{
+        isi += `${item.nama}\n`;
+        isi += `${item.jumlah} x ${rp(item.harga)}\n`;
+        isi += `Subtotal: ${rp(item.subtotal || item.jumlah * item.harga)}\n`;
+    });
+
+    isi += '----------------------------\n';
+    isi += `Total: ${rp(t.total)}\n`;
+    isi += `Pembayaran: ${normalisasiMetodePembayaran(t.bayar)}\n`;
+
+    alert(isi);
+}
+
+/* =====================================
+   DASHBOARD
+===================================== */
+
+function tampilkanDashboard(){
+    if(!pemilik) return;
+
+    const hariIni = tanggalLokal();
+
+    const dataHariIni = transaksi.filter(t=>
+        String(t.tanggal || '').slice(0,10) === hariIni
+    );
+
+    const omzet = dataHariIni.reduce((sum,t)=>
+        sum + Number(t.total || 0),0
+    );
+
+    const laba = dataHariIni.reduce((sum,t)=>
+        sum + Number(t.laba || 0),0
+    );
+
+    document.getElementById('dashOmzet').textContent = rp(omzet);
+    document.getElementById('dashLaba').textContent = rp(laba);
+    document.getElementById('dashTransaksi').textContent = dataHariIni.length;
+    document.getElementById('dashProduk').textContent = produk.length;
+
+    const terlaris = {};
+
+    dataHariIni.forEach(t=>{
+        (t.items || []).forEach(item=>{
+            terlaris[item.nama] =
+                (terlaris[item.nama] || 0) + Number(item.jumlah || 0);
+        });
+    });
+
+    const daftarTerlaris = Object.entries(terlaris)
+        .sort((a,b)=>b[1]-a[1])
+        .slice(0,5);
+
+    document.getElementById('dashTerlaris').innerHTML =
+        daftarTerlaris.length
+        ? daftarTerlaris.map(([nama,jumlah])=>`
+            <div class="payment-line row">
+                <span>${aman(nama)}</span>
+                <b>${jumlah} terjual</b>
+            </div>
+        `).join('')
+        : 'Belum ada penjualan hari ini';
+
+    const stokRendah = produk.filter(p=>Number(p.stok || 0) <= 5);
+
+    document.getElementById('dashStok').innerHTML =
+        stokRendah.length
+        ? stokRendah.map(p=>`
+            <div class="payment-line row">
+                <span>${aman(p.nama)}</span>
+                <span class="badge low">Stok ${Number(p.stok || 0)}</span>
+            </div>
+        `).join('')
+        : 'Tidak ada stok menipis';
+}
+
+/* =====================================
+   RIWAYAT STOK
+===================================== */
+
+function tampilkanRiwayatStok(){
+    const wadah = document.getElementById('daftarRiwayatStok');
+
+    if(!wadah) return;
+
+    const tanggal = document.getElementById('tanggalFilterStok').value;
+    const cari = document.getElementById('cariRiwayatStok').value.toLowerCase();
+
+    let data = [...riwayatStok];
+
+    if(tanggal){
+        data = data.filter(x=>
+            String(x.tanggal || '').slice(0,10) === tanggal
+        );
+    }
+
+    if(cari){
+        data = data.filter(x=>
+            String(x.nama || '').toLowerCase().includes(cari)
+        );
+    }
+
+    const masuk = data
+        .filter(x=>x.jenis === 'Masuk')
+        .reduce((sum,x)=>sum+Number(x.jumlah || 0),0);
+
+    const keluar = data
+        .filter(x=>x.jenis === 'Keluar')
+        .reduce((sum,x)=>sum+Number(x.jumlah || 0),0);
+
+    const penyesuaian = data
+        .filter(x=>x.jenis !== 'Masuk' && x.jenis !== 'Keluar')
+        .reduce((sum,x)=>sum+Number(x.jumlah || 0),0);
+
+    document.getElementById('totalStokMasuk').textContent = masuk;
+    document.getElementById('totalStokKeluar').textContent = keluar;
+    document.getElementById('totalPenyesuaian').textContent = penyesuaian;
+
+    data.reverse();
+
+    if(!data.length){
+        wadah.innerHTML = '<div class="empty">Belum ada riwayat stok</div>';
+        return;
+    }
+
+    wadah.innerHTML = `
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Produk</th>
+                    <th>Jenis</th>
+                    <th>Jumlah</th>
+                    <th>Sebelum</th>
+                    <th>Sesudah</th>
+                    <th>Petugas</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${data.map(x=>`
+                    <tr>
+                        <td>${new Date(x.tanggal).toLocaleString('id-ID')}</td>
+                        <td>${aman(x.nama)}</td>
+                        <td>${aman(x.jenis)}</td>
+                        <td>${Number(x.jumlah || 0)}</td>
+                        <td>${Number(x.sebelum || 0)}</td>
+                        <td>${Number(x.sesudah || 0)}</td>
+                        <td>${aman(x.staff || '-')}</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+        </div>
+    `;
+}
+
+function resetFilterStok(){
+    document.getElementById('tanggalFilterStok').value = '';
+    document.getElementById('cariRiwayatStok').value = '';
+    tampilkanRiwayatStok();
+}
+
+/* =====================================
+   LAPORAN PRODUK HARIAN
+===================================== */
+
+function tampilkanLaporanProduk(){
+    const tanggalInput = document.getElementById('tanggalLaporanProduk');
+
+    if(!tanggalInput) return;
+
+    if(!tanggalInput.value){
+        tanggalInput.value = tanggalLokal();
+    }
+
+    const tanggal = tanggalInput.value;
+
+    const data = transaksi.filter(t=>
+        String(t.tanggal || '').slice(0,10) === tanggal
+    );
+
+    const ringkasan = {};
+
+    data.forEach(t=>{
+        (t.items || []).forEach(item=>{
+            if(!ringkasan[item.nama]){
+                ringkasan[item.nama] = {
+                    jumlah:0,
+                    omzet:0
+                };
+            }
+
+            ringkasan[item.nama].jumlah += Number(item.jumlah || 0);
+            ringkasan[item.nama].omzet +=
+                Number(item.harga || 0) * Number(item.jumlah || 0);
+        });
+    });
+
+    const daftar = Object.entries(ringkasan);
+
+    const totalOmzet = data.reduce((sum,t)=>
+        sum + Number(t.total || 0),0
+    );
+
+    const totalTransaksi = data.length;
+
+    const pembayaran = {
+        'Cash':0,
+        'Bank Payout':0,
+        'QRIS':0
+    };
+
+    data.forEach(t=>{
+        const metode = normalisasiMetodePembayaran(t.bayar);
+
+        if(pembayaran[metode] !== undefined){
+            pembayaran[metode] += Number(t.total || 0);
+        }
+    });
+
+    document.getElementById('hasilLaporanProduk').innerHTML = `
+        <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:15px">
+            <div class="stat"><small>Total Omzet</small><strong>${rp(totalOmzet)}</strong></div>
+            <div class="stat"><small>Jumlah Transaksi</small><strong>${totalTransaksi}</strong></div>
+        </div>
+
+        <h3>Penjualan Produk</h3>
+        ${daftar.length ? `
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>Produk</th><th>Jumlah</th><th>Omzet</th></tr></thead>
+            <tbody>
+                ${daftar.map(([nama,v])=>`
+                    <tr>
+                        <td>${aman(nama)}</td>
+                        <td>${v.jumlah}</td>
+                        <td>${rp(v.omzet)}</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+        </div>
+        ` : '<div class="empty">Belum ada penjualan pada tanggal ini</div>'}
+
+        <h3 style="margin-top:20px">Ringkasan Pembayaran</h3>
+        ${Object.entries(pembayaran).map(([nama,nilai])=>`
+            <div class="payment-line row">
+                <span>${nama}</span><b>${rp(nilai)}</b>
+            </div>
+        `).join('')}
+    `;
+}
+
+/* =====================================
+   LAPORAN BULANAN
+===================================== */
+
+function buatIsiLaporanBulanan(bulan){
+    const data = transaksi.filter(t=>
+        String(t.tanggal || '').slice(0,7) === bulan
+    );
+
+    const omzet = data.reduce((sum,t)=>
+        sum + Number(t.total || 0),0
+    );
+
+    const laba = data.reduce((sum,t)=>
+        sum + Number(t.laba || 0),0
+    );
+
+    const pembayaran = {
+        'Cash':0,
+        'Bank Payout':0,
+        'QRIS':0
+    };
+
+    data.forEach(t=>{
+        const metode = normalisasiMetodePembayaran(t.bayar);
+        if(pembayaran[metode] !== undefined){
+            pembayaran[metode] += Number(t.total || 0);
+        }
+    });
+
+    return `
+        <h2 style="text-align:center">${aman(pengaturanToko.nama || 'TWENTY ONE VAPOR')}</h2>
+        <h3 style="text-align:center">Laporan Penjualan Bulanan</h3>
+        <p>Periode: ${aman(bulan)}</p>
+        <hr>
+        <p>Jumlah Transaksi: ${data.length}</p>
+        <p>Total Omzet: <b>${rp(omzet)}</b></p>
+        <p>Laba Kotor: <b>${rp(laba)}</b></p>
+        <hr>
+        <h3>Metode Pembayaran</h3>
+        ${Object.entries(pembayaran).map(([nama,nilai])=>`
+            <p>${nama}: ${rp(nilai)}</p>
+        `).join('')}
+        <hr>
+        <h3>Daftar Transaksi</h3>
+        <table>
+            <thead><tr><th>Nomor</th><th>Tanggal</th><th>Total</th><th>Pembayaran</th></tr></thead>
+            <tbody>
+                ${data.map(t=>`
+                    <tr>
+                        <td>${aman(t.nomor || '-')}</td>
+                        <td>${new Date(t.tanggal).toLocaleDateString('id-ID')}</td>
+                        <td>${rp(t.total)}</td>
+                        <td>${aman(normalisasiMetodePembayaran(t.bayar))}</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+    `;
+}
+
+function cetakLaporanBulanan(){
+    const bulan = document.getElementById('bulanLaporan').value;
+
+    if(!bulan){
+        alert('Pilih bulan laporan terlebih dahulu');
+        return;
+    }
+
+    const isi = buatIsiLaporanBulanan(bulan);
+
+    window.laporanBulananHTML = isi;
+    window.laporanAktifHTML = isi;
+
+    tampilkanPreviewLaporan(isi,'Laporan Bulanan');
+}
+
+function cetakLaporanHarianProduk(){
+    const tanggal = document.getElementById('tanggalLaporanProduk').value;
+
+    if(!tanggal){
+        alert('Pilih tanggal laporan terlebih dahulu');
+        return;
+    }
+
+    const isi = `
+        <h2 style="text-align:center">${aman(pengaturanToko.nama || 'TWENTY ONE VAPOR')}</h2>
+        <h3 style="text-align:center">Laporan Penjualan Harian</h3>
+        <p>Tanggal: ${aman(tanggal)}</p>
+        ${document.getElementById('hasilLaporanProduk').innerHTML}
+    `;
+
+    window.laporanHarianHTML = isi;
+    window.laporanAktifHTML = isi;
+
+    tampilkanPreviewLaporan(isi,'Laporan Harian');
+}
+
+/* =====================================
+   PREVIEW DAN CETAK LAPORAN
+===================================== */
+
+function tampilkanPreviewLaporan(html,jenis){
+    const modal = document.getElementById('modalLaporan');
+    const isi = document.getElementById('isiModalLaporan');
+
+    isi.innerHTML = `
+        <h3>${aman(jenis)}</h3>
+        <div style="background:white;color:#111;padding:15px;border-radius:8px;overflow:auto">
+            <div id="previewLaporanIsi">${html}</div>
+        </div>
+        <div class="btn-row" style="margin-top:15px">
+            <button onclick="pilihCetakLaporan('bluetooth')">Bluetooth</button>
+            <button class="secondary" onclick="pilihCetakLaporan('pdf')">Simpan PDF</button>
+            <button class="red" onclick="tutupModalLaporan()">Tutup</button>
+        </div>
+    `;
+
+    modal.style.display = 'flex';
+}
+
+function tutupModalLaporan(){
+    document.getElementById('modalLaporan').style.display = 'none';
+}
+
+function pilihCetakLaporan(metode){
+    const isi = window.laporanAktifHTML ||
+                window.laporanBulananHTML ||
+                window.laporanHarianHTML ||
+                '';
+
+    if(!isi){
+        alert('Tidak ada laporan untuk dicetak');
+        return;
+    }
+
+    const pilihan = String(metode || '').toLowerCase();
+
+    if(pilihan === 'bluetooth'){
+        if(!window.Android ||
+           typeof Android.printBluetooth !== 'function'){
+            alert('Printer Bluetooth tersedia pada aplikasi Android');
+            return;
+        }
+
+        const wadah = document.createElement('div');
+        wadah.innerHTML = isi;
+
+        const teks = (wadah.innerText || wadah.textContent || '').trim();
+
+        if(!teks){
+            alert('Isi laporan kosong');
+            return;
+        }
+
+        const ukuran = parseInt(
+            localStorage.getItem('ukuranKertas21Vapor') || '58',
+            10
+        );
+
+        Android.printBluetooth(teks, ukuran);
+        tutupModalLaporan();
+        return;
+    }
+
+    if(pilihan === 'pdf'){
+        if(window.Android &&
+           typeof Android.printReport === 'function'){
+            Android.printReport(isi);
+            tutupModalLaporan();
+            return;
+        }
+
+        const jendela = window.open('', '_blank');
+
+        if(!jendela){
+            alert('Browser memblokir jendela cetak. Izinkan pop-up untuk mencetak laporan.');
+            return;
+        }
+
+        jendela.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>Laporan 21Vapor</title>
+                <style>
+                    body{
+                        font-family:Arial,sans-serif;
+                        padding:20px;
+                        color:#111;
+                    }
+                    table{
+                        border-collapse:collapse;
+                        width:100%;
+                    }
+                    th,td{
+                        border:1px solid #333;
+                        padding:7px;
+                        text-align:left;
+                    }
+                    h2,h3{text-align:center}
+                    @page{
+                        size:A4 portrait;
+                        margin:12mm;
+                    }
+                </style>
+            </head>
+            <body>${isi}</body>
+            </html>
+        `);
+
+        jendela.document.close();
+        jendela.focus();
+
+        setTimeout(()=>{
+            jendela.print();
+        },500);
+
+        tutupModalLaporan();
+        return;
+    }
+
+    alert('Pilihan cetak tidak dikenali');
+}
+/* =====================================
+   TAMPILAN PRODUK DAN APLIKASI
+===================================== */
+
+function tampilkan(){
+    const pilihan = document.getElementById('pilihProduk');
+    const katalog = document.getElementById('katalogProduk');
+    const daftar = document.getElementById('daftarProduk');
+
+    const cariKasir = (
+        document.getElementById('cariKasir')?.value || ''
+    ).toLowerCase();
+
+    const cariProduk = (
+        document.getElementById('cariProduk')?.value || ''
+    ).toLowerCase();
+
+    if(pilihan){
+        const nilaiLama = pilihan.value;
+
+        pilihan.innerHTML = '<option value="">Pilih produk</option>' +
+            produk.map(p=>`
+                <option value="${aman(p.id)}">
+                    ${aman(p.nama)} - ${rp(p.harga)} (Stok: ${Number(p.stok || 0)})
+                </option>
+            `).join('');
+
+        pilihan.value = nilaiLama;
+    }
+
+    if(katalog){
+        const dataKasir = produk.filter(p=>
+            String(p.nama || '').toLowerCase().includes(cariKasir)
+        );
+
+        katalog.innerHTML = dataKasir.length
+            ? dataKasir.map(p=>`
+                <div class="product-tile">
+                    <div class="product-art">
+                        ${
+                            p.foto
+                            ? `<img src="${p.foto}" alt="${aman(p.nama)}">`
+                            : '◇'
+                        }
+                    </div>
+                    <b>${aman(p.nama)}</b>
+                    <strong>${rp(p.harga)}</strong>
+                    <small>Stok: ${Number(p.stok || 0)}</small>
+                    <button onclick="tambahProdukLangsung('${String(p.id)}')">
+                        Tambah ke Keranjang
+                    </button>
+                </div>
+            `).join('')
+            : '<div class="empty">Produk tidak ditemukan</div>';
+    }
+
+    if(daftar){
+        const dataProduk = produk.filter(p=>
+            String(p.nama || '').toLowerCase().includes(cariProduk)
+        );
+
+        document.getElementById('jumlahProdukLabel').textContent =
+            `${produk.length} produk`;
+
+        daftar.innerHTML = dataProduk.length
+            ? `
+                <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Produk</th>
+                            <th>Harga Modal</th>
+                            <th>Harga Jual</th>
+                            <th>Stok</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${dataProduk.map(p=>`
+                            <tr>
+                                <td>
+                                    <div class="row" style="justify-content:flex-start">
+                                        ${
+                                            p.foto
+                                            ? `<img src="${p.foto}" alt="" style="width:38px;height:38px;object-fit:contain;border-radius:6px">`
+                                            : ''
+                                        }
+                                        <b>${aman(p.nama)}</b>
+                                    </div>
+                                </td>
+                                <td>${rp(p.modal)}</td>
+                                <td>${rp(p.harga)}</td>
+                                <td>
+                                    <span class="badge ${Number(p.stok || 0) <= 5 ? 'low' : 'good'}">
+                                        ${Number(p.stok || 0)}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="small-btn secondary"
+                                        onclick="editProduk('${String(p.id)}')">
+                                        Edit
+                                    </button>
+                                    <button class="small-btn red"
+                                        onclick="hapusProduk('${String(p.id)}')">
+                                        Hapus
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                </div>
+            `
+            : '<div class="empty">Belum ada produk</div>';
+    }
+
+    tampilkanKeranjang();
+    tampilkanRiwayatTransaksi();
+    tampilkanDashboard();
+    tampilkanRiwayatStok();
+}
+
+function tambahProdukLangsung(id){
+    const p = produk.find(x=>String(x.id) === String(id));
+
+    if(!p){
+        alert('Produk tidak ditemukan');
+        return;
+    }
+
+    if(Number(p.stok || 0) <= 0){
+        alert('Stok produk habis');
+        return;
+    }
+
+    const ada = keranjang.find(x=>String(x.id) === String(id));
+
+    if(ada){
+        if(ada.jumlah + 1 > Number(p.stok || 0)){
+            alert('Stok produk tidak mencukupi');
+            return;
+        }
+
+        ada.jumlah++;
+    }else{
+        keranjang.push({
+            id:p.id,
+            nama:p.nama,
+            harga:Number(p.harga || 0),
+            modal:Number(p.modal || 0),
+            jumlah:1
+        });
+    }
+
+    tampilkanKeranjang();
+}
+
+/* =====================================
+   BACKUP DATA
+===================================== */
+
+function backup(){
+    const dataBackup = {
+        versi:2,
+        tanggalBackup:new Date().toISOString(),
+        produk:produk,
+        transaksi:transaksi,
+        riwayatStok:riwayatStok,
+        pengaturanToko:pengaturanToko
+    };
+
+    const isi = JSON.stringify(dataBackup,null,2);
+
+    if(window.Android &&
+       typeof Android.saveBackup === 'function'){
+        Android.saveBackup(isi);
+        return;
+    }
+
+    const file = new Blob([isi],{
+        type:'application/json'
+    });
+
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = '21Vapor-Backup-' + tanggalLokal() + '.json';
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    URL.revokeObjectURL(url);
+}
+
+/* =====================================
+   RESTORE DATA
+===================================== */
+
+function restore(){
+    const input = document.getElementById('fileBackup');
+    const file = input.files?.[0];
+
+    if(!file){
+        alert('Pilih file backup terlebih dahulu');
+        return;
+    }
+
+    if(!confirm('Pulihkan data dari file backup? Data saat ini akan diganti.')){
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+        pulihkanDariTeks(e.target.result);
+    };
+
+    reader.onerror = function(){
+        alert('Gagal membaca file backup');
+    };
+
+    reader.readAsText(file);
+}
+
+function pulihkanDariTeks(teks){
+    try{
+        const data = JSON.parse(teks);
+
+        if(
+            !data ||
+            !Array.isArray(data.produk) ||
+            !Array.isArray(data.transaksi)
+        ){
+            alert('Format backup tidak valid');
+            return;
+        }
+
+        produk = data.produk;
+        transaksi = data.transaksi;
+
+        // Mendukung backup lama yang belum memiliki riwayat stok.
+        riwayatStok = Array.isArray(data.riwayatStok)
+            ? data.riwayatStok
+            : [];
+
+        // Mendukung backup lama yang belum memiliki pengaturan toko.
+        pengaturanToko =
+            data.pengaturanToko &&
+            typeof data.pengaturanToko === 'object' &&
+            !Array.isArray(data.pengaturanToko)
+            ? data.pengaturanToko
+            : {};
+
+        simpanData();
+
+        muatPengaturanToko();
+        tampilkan();
+
+        inputResetBackup();
+
+        alert('Backup berhasil dipulihkan');
+
+    }catch(error){
+        alert('File backup tidak dapat dibaca: ' + error.message);
+    }
+}
+
+function inputResetBackup(){
+    const input = document.getElementById('fileBackup');
+
+    if(input){
+        input.value = '';
+    }
+}
+
+/* =====================================
+   PEMUATAN AWAL APLIKASI
+===================================== */
+
+document.addEventListener('DOMContentLoaded',function(){
+
+    muatPengaturanToko();
+    muatUkuranKertas();
+
+    const bulan = document.getElementById('bulanLaporan');
+
+    if(bulan){
+        bulan.value = tanggalLokal().slice(0,7);
+    }
+
+    const tanggal = document.getElementById('tanggalLaporanProduk');
+
+    if(tanggal){
+        tanggal.value = tanggalLokal();
+    }
+
+    tampilkan();
+});
 </script>
 </body>
-</html>
+</html>  
