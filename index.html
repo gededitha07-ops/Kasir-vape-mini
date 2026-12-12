@@ -162,7 +162,7 @@ button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(
 
 <section id="laporan" class="page hidden">
   <div class="page-head"><div><div class="eyebrow">ANALYTICS</div><h2>Laporan Penjualan</h2><p>Ringkasan penjualan dan metode pembayaran</p></div></div>
-  <div class="panel"><h3>Ringkasan Bulanan</h3><label>Pilih Bulan</label><input type="month" id="bulanLaporan"><p id="ringkasan" class="muted">Pilih bulan untuk melihat ringkasan seluruh transaksi.</p><button onclick="cetakLaporanBulanan()">Cetak Laporan Bulanan</button></div>
+  <div class="panel"><h3>Ringkasan Bulanan</h3><label>Pilih Bulan</label><input type="month" id="bulanLaporan" onchange="tampilkanLaporanBulanan()"><p id="ringkasan" class="muted">Pilih bulan untuk melihat ringkasan seluruh transaksi.</p><button onclick="cetakLaporanBulanan()">Cetak Laporan Bulanan</button></div>
   <div class="panel"><h3>Laporan Harian Produk</h3><label>Pilih Tanggal</label><input type="date" id="tanggalLaporanProduk" onchange="tampilkanLaporanProduk()"><div id="hasilLaporanProduk"></div><button onclick="cetakLaporanHarianProduk()">Cetak Laporan Harian Produk</button></div>
 </section>
 
@@ -1451,11 +1451,64 @@ function resetFilterStok(){
     tampilkanRiwayatStok();
 }
 
+
+/* =====================================
+   HITUNG KEUANGAN LAPORAN
+===================================== */
+
+function hitungKeuanganLaporan(data){
+
+    const omzet = data.reduce((sum,t)=>
+        sum + Number(t.total || 0),0
+    );
+
+    const modal = data.reduce((sum,t)=>{
+
+        if(t.modal !== undefined && t.modal !== null){
+            return sum + Number(t.modal || 0);
+        }
+
+        return sum + (t.items || []).reduce((subtotal,item)=>
+            subtotal +
+            (Number(item.modal || 0) * Number(item.jumlah || 0)),
+            0
+        );
+
+    },0);
+
+    const keuntungan = data.reduce((sum,t)=>{
+
+        if(t.laba !== undefined && t.laba !== null){
+            return sum + Number(t.laba || 0);
+        }
+
+        const modalTransaksi =
+            t.modal !== undefined && t.modal !== null
+            ? Number(t.modal || 0)
+            : (t.items || []).reduce((subtotal,item)=>
+                subtotal +
+                (Number(item.modal || 0) * Number(item.jumlah || 0)),
+                0
+            );
+
+        return sum + (Number(t.total || 0) - modalTransaksi);
+
+    },0);
+
+    return {
+        omzet,
+        modal,
+        keuntungan
+    };
+}
+
+
 /* =====================================
    LAPORAN PRODUK HARIAN
 ===================================== */
 
 function tampilkanLaporanProduk(){
+
     const tanggalInput = document.getElementById('tanggalLaporanProduk');
 
     if(!tanggalInput) return;
@@ -1474,6 +1527,7 @@ function tampilkanLaporanProduk(){
 
     data.forEach(t=>{
         (t.items || []).forEach(item=>{
+
             if(!ringkasan[item.nama]){
                 ringkasan[item.nama] = {
                     jumlah:0,
@@ -1482,6 +1536,7 @@ function tampilkanLaporanProduk(){
             }
 
             ringkasan[item.nama].jumlah += Number(item.jumlah || 0);
+
             ringkasan[item.nama].omzet +=
                 Number(item.harga || 0) * Number(item.jumlah || 0);
         });
@@ -1489,9 +1544,7 @@ function tampilkanLaporanProduk(){
 
     const daftar = Object.entries(ringkasan);
 
-    const totalOmzet = data.reduce((sum,t)=>
-        sum + Number(t.total || 0),0
-    );
+    const keuangan = hitungKeuanganLaporan(data);
 
     const totalTransaksi = data.length;
 
@@ -1502,6 +1555,7 @@ function tampilkanLaporanProduk(){
     };
 
     data.forEach(t=>{
+
         const metode = normalisasiMetodePembayaran(t.bayar);
 
         if(pembayaran[metode] !== undefined){
@@ -1510,54 +1564,133 @@ function tampilkanLaporanProduk(){
     });
 
     document.getElementById('hasilLaporanProduk').innerHTML = `
-        <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:15px">
-            <div class="stat"><small>Total Omzet</small><strong>${rp(totalOmzet)}</strong></div>
-            <div class="stat"><small>Jumlah Transaksi</small><strong>${totalTransaksi}</strong></div>
+
+        <div class="stats"
+             style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:15px">
+
+            <div class="stat">
+                <small>Total Omzet</small>
+                <strong>${rp(keuangan.omzet)}</strong>
+            </div>
+
+            <div class="stat">
+                <small>Jumlah Transaksi</small>
+                <strong>${totalTransaksi}</strong>
+            </div>
+
+            ${pemilik ? `
+                <div class="stat">
+                    <small>Total Modal</small>
+                    <strong>${rp(keuangan.modal)}</strong>
+                </div>
+
+                <div class="stat">
+                    <small>Total Keuntungan</small>
+                    <strong>${rp(keuangan.keuntungan)}</strong>
+                </div>
+            ` : ''}
+
         </div>
 
         <h3>Penjualan Produk</h3>
+
         ${daftar.length ? `
-        <div class="table-wrap">
-        <table>
-            <thead><tr><th>Produk</th><th>Jumlah</th><th>Omzet</th></tr></thead>
-            <tbody>
-                ${daftar.map(([nama,v])=>`
-                    <tr>
-                        <td>${aman(nama)}</td>
-                        <td>${v.jumlah}</td>
-                        <td>${rp(v.omzet)}</td>
-                    </tr>
-                `).join('')}
-            </tbody>
-        </table>
-        </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Produk</th>
+                            <th>Jumlah</th>
+                            <th>Omzet</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ${daftar.map(([nama,v])=>`
+                            <tr>
+                                <td>${aman(nama)}</td>
+                                <td>${v.jumlah}</td>
+                                <td>${rp(v.omzet)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+
         ` : '<div class="empty">Belum ada penjualan pada tanggal ini</div>'}
 
         <h3 style="margin-top:20px">Ringkasan Pembayaran</h3>
+
         ${Object.entries(pembayaran).map(([nama,nilai])=>`
             <div class="payment-line row">
-                <span>${nama}</span><b>${rp(nilai)}</b>
+                <span>${nama}</span>
+                <b>${rp(nilai)}</b>
             </div>
         `).join('')}
+
     `;
 }
+
 
 /* =====================================
    LAPORAN BULANAN
 ===================================== */
 
-function buatIsiLaporanBulanan(bulan){
+function tampilkanLaporanBulanan(){
+
+    const input = document.getElementById('bulanLaporan');
+    const ringkasan = document.getElementById('ringkasan');
+
+    if(!input || !ringkasan || !input.value) return;
+
+    const bulan = input.value;
+
     const data = transaksi.filter(t=>
         String(t.tanggal || '').slice(0,7) === bulan
     );
 
-    const omzet = data.reduce((sum,t)=>
-        sum + Number(t.total || 0),0
+    const keuangan = hitungKeuanganLaporan(data);
+
+    ringkasan.innerHTML = `
+
+        <div class="stats"
+             style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:15px">
+
+            <div class="stat">
+                <small>Total Omzet</small>
+                <strong>${rp(keuangan.omzet)}</strong>
+            </div>
+
+            <div class="stat">
+                <small>Jumlah Transaksi</small>
+                <strong>${data.length}</strong>
+            </div>
+
+            ${pemilik ? `
+                <div class="stat">
+                    <small>Total Modal</small>
+                    <strong>${rp(keuangan.modal)}</strong>
+                </div>
+
+                <div class="stat">
+                    <small>Total Keuntungan</small>
+                    <strong>${rp(keuangan.keuntungan)}</strong>
+                </div>
+            ` : ''}
+
+        </div>
+    `;
+}
+
+
+function buatIsiLaporanBulanan(bulan){
+
+    const data = transaksi.filter(t=>
+        String(t.tanggal || '').slice(0,7) === bulan
     );
 
-    const laba = data.reduce((sum,t)=>
-        sum + Number(t.laba || 0),0
-    );
+    const keuangan = hitungKeuanganLaporan(data);
 
     const pembayaran = {
         'Cash':0,
@@ -1566,29 +1699,56 @@ function buatIsiLaporanBulanan(bulan){
     };
 
     data.forEach(t=>{
+
         const metode = normalisasiMetodePembayaran(t.bayar);
+
         if(pembayaran[metode] !== undefined){
             pembayaran[metode] += Number(t.total || 0);
         }
     });
 
     return `
-        <h2 style="text-align:center">${aman(pengaturanToko.nama || 'TWENTY ONE VAPOR')}</h2>
+        <h2 style="text-align:center">
+            ${aman(pengaturanToko.nama || 'TWENTY ONE VAPOR')}
+        </h2>
+
         <h3 style="text-align:center">Laporan Penjualan Bulanan</h3>
+
         <p>Periode: ${aman(bulan)}</p>
+
         <hr>
+
         <p>Jumlah Transaksi: ${data.length}</p>
-        <p>Total Omzet: <b>${rp(omzet)}</b></p>
-        <p>Laba Kotor: <b>${rp(laba)}</b></p>
+
+        <p>Total Omzet: <b>${rp(keuangan.omzet)}</b></p>
+
+        ${pemilik ? `
+            <p>Total Modal: <b>${rp(keuangan.modal)}</b></p>
+            <p>Total Keuntungan: <b>${rp(keuangan.keuntungan)}</b></p>
+        ` : ''}
+
         <hr>
+
         <h3>Metode Pembayaran</h3>
+
         ${Object.entries(pembayaran).map(([nama,nilai])=>`
             <p>${nama}: ${rp(nilai)}</p>
         `).join('')}
+
         <hr>
+
         <h3>Daftar Transaksi</h3>
+
         <table>
-            <thead><tr><th>Nomor</th><th>Tanggal</th><th>Total</th><th>Pembayaran</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Nomor</th>
+                    <th>Tanggal</th>
+                    <th>Total</th>
+                    <th>Pembayaran</th>
+                </tr>
+            </thead>
+
             <tbody>
                 ${data.map(t=>`
                     <tr>
@@ -1602,6 +1762,7 @@ function buatIsiLaporanBulanan(bulan){
         </table>
     `;
 }
+
 
 function cetakLaporanBulanan(){
     const bulan = document.getElementById('bulanLaporan').value;
